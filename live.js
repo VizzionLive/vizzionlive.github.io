@@ -329,6 +329,24 @@ wrap('home', async (_, r) => {
   tiles.parentNode.insertBefore(box, tiles.nextSibling);
 });
 
+/* keep numbers fresh: quietly re-draw data pages every 2 minutes while the app is open */
+const AUTO = ['home', 'team', 'board', 'rankings', 'recaps', 'performance', 'creator', 'tasks', 'gifters'];
+setInterval(async () => {
+  if (!S.me || document.visibilityState !== 'visible') return;
+  const route = S.route || '', [name, ...rest] = route.split('/');
+  if (!AUTO.includes(name) || !P[name]) return;
+  if (!$('sheet').classList.contains('hide')) return;
+  const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+  if (document.querySelector('details[open]')) return;
+  try {
+    await Vz.loadLive(); if (Vz.myStats) await Vz.myStats(true);
+    if (S.route !== route) return;
+    const y = window.scrollY;
+    await P[name](rest.join('/'));
+    if (S.route === route) window.scrollTo(0, y);
+  } catch (e) { /* try again next time */ }
+}, 120000);
+
 /* refresh LIVE status every minute while the app is open */
 setInterval(() => { if (S.me && document.visibilityState === 'visible') Vz.loadLive(); }, 60000);
 })();
