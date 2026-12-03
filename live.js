@@ -63,7 +63,7 @@ function recapCard(s, avgPH, opts = {}) {
   const prev = opts.prev, pct = prev && prev.diamonds > 0 && !live ? Math.round((s.diamonds / prev.diamonds - 1) * 100) : null;
   const dt = new Date(s.started_at), dnum = dt.toLocaleDateString('en-US', { day: 'numeric', timeZone: 'America/New_York' }), dw = dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/New_York' }).toUpperCase();
   const cells = [[s.battles ? s.wins + '–' + lost : '–', 'Battles'], [fmt(s.gifters || 0), 'Gifters'], [fmt(s.gift_events || 0), 'Gifts'], s.likes ? [short(s.likes), 'Likes'] : s.joins ? [short(s.joins), 'Joined'] : null].filter(Boolean);
-  return `<div class="card recap click${live ? ' on' : pct == null ? '' : pct >= 0 ? ' up' : ' down'}" data-room="${esc(s.room_id)}">
+  return `<div class="card recap click${live ? ' on' : pct == null ? '' : pct >= 0 ? ' rup' : ' rdown'}" data-room="${esc(s.room_id)}">
     <div class="row" style="gap:12px;align-items:center"><div class="dbadge"><b>${dnum}</b><span>${dw}</span></div>
       <div style="flex:1;min-width:0"><div class="row" style="gap:6px;flex-wrap:wrap"><b style="font-size:15px">@${esc(s.handle)}</b>${live ? '<span class="livepill">LIVE</span>' : opts.isNew ? '<span class="chip new">NEW</span>' : ''}</div>
       <div class="lbl">${timeOf(s.started_at)}${s.ended_at ? ' – ' + timeOf(s.ended_at) : ''} ET · ${dur(s.duration_secs)}</div></div></div>

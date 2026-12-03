@@ -158,7 +158,8 @@ wrap('home', async (_, r) => {
       <button class="btn fest block mt" data-go4="supporters">${I.qr} Get my invite link</button></div>`;
   extra.innerHTML += `<div class="annbar" data-go4="coach">${ico('bolt', 'v')}<div style="flex:1;min-width:0"><div class="cap" style="color:#C9B8FF">Vizzion Coach</div><div class="t">Got a question? Ask me anything about your LIVEs</div></div><span class="muted">${I.chev}</span></div>`;
   fade.appendChild(extra);
-  extra.querySelectorAll('[data-go4]').forEach(b => b.onclick = () => go(b.dataset.go4));
+  const wc = extra.querySelector('.wrapcard'), hero = fade.querySelector(':scope > .hero'); if (wc && hero) hero.parentNode.insertBefore(wc, hero.nextSibling);
+  fade.querySelectorAll('[data-go4]').forEach(b => b.onclick = () => go(b.dataset.go4));
 });
 
 /* ---------- explainers on other pages + small celebrations ---------- */
@@ -207,8 +208,8 @@ wrap('performance', async (_, r) => {
       ${enough && keys[0] ? `<div class="besttime"><div class="cap" style="color:var(--gold2)">${I.trophy} Your best time</div><div class="t">${label(keys[0])}</div><div class="lbl">${short(Math.round(top))} diamonds an hour</div>${keys.length > 1 ? `<div class="row wrap mt" style="gap:6px"><span class="lbl">Also strong:</span>${keys.slice(1, 3).map(k => `<span class="chip">${label(k)}</span>`).join('')}</div>` : ''}</div>`
       : `<div class="tip">${I.clock}<span>We need ${3 - streams.length > 0 ? 3 - streams.length : 'a few'} more tracked stream${3 - streams.length === 1 ? '' : 's'} (10 min or longer) to find your best time. The grid fills in as you go LIVE.</span></div>`}
       <div class="tgrid"><div></div>${DAYS.map(d => `<div class="th">${d}</div>`).join('')}
-        ${SLOTS.map((s, si) => `<div class="tl">${s[0]}<span>${s[1]}</span></div>${DAYS.map((_, di) => { const k = di + ':' + si; return `<div class="tc ${lvl(k)}" title="${DAYS[di]} ${s[1]}">${cell[k] ? (lvl(k) === 'l3' ? '🔥' : '') : ''}</div>`; }).join('')}`).join('')}</div>
-      <div class="row" style="gap:12px;margin-top:10px;font-size:11.5px;color:var(--mute)"><span class="lg0"></span>No data<span class="lg1"></span>OK<span class="lg2"></span>Good<span class="lg3"></span>Best</div>
+        ${SLOTS.map((s, si) => `<div class="tlab">${s[0]}<span>${s[1]}</span></div>${DAYS.map((_, di) => { const k = di + ':' + si; return `<div class="tc ${lvl(k)}" title="${DAYS[di]} ${s[1]}">${cell[k] ? (lvl(k) === 'l3' ? '🔥' : '') : ''}</div>`; }).join('')}`).join('')}</div>
+      <div class="tlegend"><span><i class="lg0"></i>No data</span><span><i class="lg1"></i>OK</span><span><i class="lg2"></i>Good</span><span><i class="lg3"></i>Best</span></div>
     </div>
     <div class="card">
       <div class="chead"><div><h3>Where your diamonds come from</h3><div class="lbl">Tracked streams this month · ${fmt(tracked)} diamonds</div></div>${ico('chart', 'b')}</div>
@@ -338,4 +339,35 @@ P.wrapped = async () => {
   ov.onclick = e => { if (e.target.closest('button')) return; const x = e.clientX / window.innerWidth; show(x < .33 ? i - 1 : i + 1); };
   show(0);
 };
+
+/* ---------- first-time tour ---------- */
+const TOUR = [
+  ['star', 'b', 'Welcome to Vizzion', "Everything about your LIVEs in one place. Here's a quick 20-second tour."],
+  ['dia', 'b', 'Your diamonds, live', 'Home shows your diamonds for the month and for today. They update every couple of minutes while you stream.'],
+  ['coin', 'g', 'Earn points', 'Points come from Daily Rankings, monthly goals, leagues, badges and more. Spend them on coin gifts in Rewards.'],
+  ['trophy', 'o', 'Compete and climb', 'See where you rank by diamonds or LIVE hours, and get a recap with a tip after every stream.'],
+  ['help', 'v', 'Help is one tap away', 'Tap the little ? next to anything to see how it works. Or ask Vizzion Coach, or message your manager.']
+];
+ui.tour = () => {
+  if (document.querySelector('.tour')) return;
+  let i = 0;
+  const ov = document.createElement('div'); ov.className = 'tour';
+  const draw = () => {
+    const [ic, c, t, d] = TOUR[i], last = i === TOUR.length - 1;
+    ov.innerHTML = `<div class="tcard"><div class="tico">${ico(ic, c, true)}</div><h2>${esc(t)}</h2><p>${esc(d)}</p>
+      <div class="tdots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="row" style="gap:8px">${i ? '<button class="btn" data-t="back">Back</button>' : '<button class="btn ghost" data-t="skip">Skip</button>'}<button class="btn primary" style="flex:1" data-t="next">${last ? "Let's go" : 'Next'}</button></div></div>`;
+    ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const a = b.dataset.t; if (a === 'back') { i--; draw(); } else if (a === 'skip' || (a === 'next' && last)) { done(a === 'next'); } else { i++; draw(); } });
+  };
+  const done = (party) => { try { localStorage.setItem('vz_tour_' + S.me.id, '1'); } catch (e) {} ov.classList.add('out'); setTimeout(() => ov.remove(), 250); if (party) Vz.confetti(60); };
+  draw(); document.body.appendChild(ov);
+};
+const tourBoot = setInterval(() => {
+  if (!S.me || !$('app') || $('app').classList.contains('hide')) return;
+  clearInterval(tourBoot);
+  let seen = false; try { seen = !!localStorage.getItem('vz_tour_' + S.me.id); } catch (e) {}
+  if (!seen && !isSupporter()) setTimeout(ui.tour, 1200);
+}, 900);
+wrap('coach', async () => { const f = $('view').querySelector('.fade'); if (f) { f.insertAdjacentHTML('beforeend', '<p class="tiny dim" style="text-align:center;margin-top:12px"><button class="link" id="replayTour">Replay the app tour</button></p>'); $('replayTour').onclick = ui.tour; } });
+
 })();
