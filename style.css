@@ -409,7 +409,7 @@ table.tbl tr.cur td{color:var(--blue2);font-weight:650}
 .avl i{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:#FF3B6B;color:#fff;font:800 8.5px/1 var(--hd);letter-spacing:.06em;padding:3px 5px;border-radius:6px;font-style:normal;box-shadow:0 0 0 2px #0C1120}
 .rv{font:700 30px/1 var(--hd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .recap.on{border-color:rgba(255,59,107,.45);background:linear-gradient(180deg,rgba(255,59,107,.13),rgba(12,17,32,.92))}
-.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.rgrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:14px}
 .rgrid>div{background:rgba(125,180,255,.06);border:1px solid var(--line);border-radius:14px;padding:9px 6px;text-align:center}
 .rgrid b{display:block;font:700 16px var(--hd);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rgrid span{display:block;font-size:11px;color:var(--mute);margin-top:1px}
@@ -423,4 +423,4 @@ table.tbl tr.cur td{color:var(--blue2);font-weight:650}
 .card.click:hover{border-color:var(--line3)}
 .card.mine{border-color:rgba(245,196,81,.35);background:linear-gradient(180deg,rgba(59,43,8,.5),rgba(12,17,32,.92))}
 a.annbar{color:inherit}
-@media (max-width:380px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rv{font-size:26px}}
+@media (max-width:380px){.rv{font-size:26px}.rgrid b{font-size:15px}}

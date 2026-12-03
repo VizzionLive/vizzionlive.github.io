@@ -65,12 +65,7 @@ function recapCard(s, avgPH, opts = {}) {
       ${opts.handle ? `<div class="small" style="font-weight:700;margin-top:4px">@${esc(s.handle)}</div>` : ''}</div>
       <span class="chip">${I.clock} ${dur(s.duration_secs)}</span></div>
     <div class="row" style="gap:10px;align-items:baseline;margin-top:10px"><span class="rv">${fmt(s.diamonds)}</span><span class="lbl">diamonds${perHour(s) ? ' · ' + short(perHour(s)) + '/hr' : ''}</span></div>
-    <div class="rgrid">
-      <div><b>${s.battles ? s.wins + '–' + lost : '–'}</b><span>Battles</span></div>
-      <div><b>${fmt(s.gifters || 0)}</b><span>Gifters</span></div>
-      <div><b>${short(s.joins || 0)}</b><span>Joined</span></div>
-      <div><b>${short(s.likes || 0)}</b><span>Likes</span></div>
-    </div>
+    <div class="rgrid">${[[s.battles ? s.wins + '–' + lost : '–', 'Battles'], [fmt(s.gifters || 0), 'Gifters'], [fmt(s.gift_events || 0), 'Gifts'], s.likes ? [short(s.likes), 'Likes'] : s.joins ? [short(s.joins), 'Joined'] : null].filter(Boolean).map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
     ${s.top_gifter ? `<div class="tg">${I.crown}<div style="min-width:0"><div class="t">@${esc(s.top_gifter)}</div><div class="s">Top gifter · ${fmt(s.top_gifter_diamonds || 0)} diamonds</div></div></div>` : ''}
     <div class="tip">${I[ti] || I.star}<span>${esc(tip)}</span></div>
     ${s.partial ? '<div class="tiny dim mt">Tracking started a few minutes into this stream, so the first part is missing.</div>' : ''}
