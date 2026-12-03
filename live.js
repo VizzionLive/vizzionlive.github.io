@@ -305,6 +305,30 @@ wrap('fan', async (_, r) => {
   if (isLive(h) && btn) { btn.innerHTML = I.live + ' LIVE now · Watch'; btn.insertAdjacentHTML('beforebegin', '<div class="mt"><span class="livepill">LIVE NOW</span></div>'); }
 });
 
+
+/* ---------- LIVE now strip ---------- */
+ui.liveStrip = (handles, staff) => handles.length ? `<div class="card"><div class="chead"><div><h3>LIVE now</h3><div class="lbl">${handles.length} Vizzion creator${handles.length === 1 ? ' is' : 's are'} streaming${staff ? '' : '. Drop in and show love'}</div></div><span class="livepill">LIVE</span></div>
+  <div class="lstrip">${handles.map(h => `<a class="ls" ${staff ? `data-go3="creator/${esc(h)}"` : `href="${watch(h)}" target="_blank" rel="noopener"`}>${ui.liveAv(h, 54)}<span>@${esc(h)}</span></a>`).join('')}</div></div>` : '';
+const liveHandles = (skip) => Object.values(S.live).filter(r => r.is_live && r.handle !== skip).sort((a, b) => (b.followers || 0) - (a.followers || 0)).map(r => r.handle);
+
+wrap('team', async (_, r) => {
+  const hero = $('view').querySelector('.fade > .hero'); if (!hero) return;
+  const [st] = await Promise.all([isAdmin() ? sb.rpc('tt_status') : Promise.resolve({ data: null }), Vz.loadLive()]);
+  if (S.route !== r) return;
+  const box = document.createElement('div');
+  const s = st.data?.sync;
+  box.innerHTML = ui.liveStrip(liveHandles(), true) + (s ? `<div class="tiny dim" style="margin:-4px 4px 12px;display:flex;gap:6px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:${Date.now() - new Date(s.at) < 6 * 60000 ? 'var(--green)' : 'var(--red)'}"></span>LIVE tracking · updated ${ago(s.at)} · ${st.data.tracked} creators tracked${(s.errors || []).length ? ' · ' + s.errors.length + ' issue(s)' : ''}</div>` : '');
+  wire3(box);
+  hero.parentNode.insertBefore(box, hero.nextSibling);
+});
+wrap('home', async (_, r) => {
+  if (S.preview || S.me.role !== 'creator') return;
+  const tiles = $('view').querySelector('.fade > .g2'); if (!tiles) return;
+  const html = ui.liveStrip(liveHandles(myH()).slice(0, 12), false); if (!html) return;
+  const box = document.createElement('div'); box.innerHTML = html;
+  tiles.parentNode.insertBefore(box, tiles.nextSibling);
+});
+
 /* refresh LIVE status every minute while the app is open */
 setInterval(() => { if (S.me && document.visibilityState === 'visible') Vz.loadLive(); }, 60000);
 })();
