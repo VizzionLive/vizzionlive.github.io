@@ -84,7 +84,7 @@ async function refreshUnread() {
 let peopleCache = null;
 async function people(force) {
   if (peopleCache && !force) return peopleCache;
-  const { data } = await sb.from('profiles').select('id,tiktok_handle,display_name,role,manager_group,status').eq('status', 'approved');
+  const { data } = await sb.from('profiles').select('id,tiktok_handle,display_name,role,manager_group,status,avatar_url').eq('status', 'approved').neq('role', 'supporter');
   peopleCache = Object.fromEntries((data || []).map(p => [p.id, p])); return peopleCache;
 }
 
@@ -133,7 +133,7 @@ function wireAuth() {
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { show('auth'); return; }
-  const { data: prof, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  const { data: profs, error } = await sb.rpc('my_profile'); const prof = (profs || [])[0];
   if (!prof) { show('wait'); $('waitTitle').textContent = 'Almost there'; $('waitText').textContent = error ? error.message : "We couldn't find your profile yet. Try again in a moment."; return; }
   S.me = prof;
   if (prof.status !== 'approved') {

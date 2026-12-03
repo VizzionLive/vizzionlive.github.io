@@ -33,7 +33,7 @@ async function pending() {
 async function members() {
   const admin = isAdmin();
   const [{ data: ppl }, { data: st }, { data: bal }] = await Promise.all([
-    sb.from('profiles').select('*').neq('status', 'pending').order('tiktok_handle'),
+    sb.rpc('staff_profiles').then(r => ({ ...r, data: (r.data || []).filter(p => p.status !== 'pending' && p.role !== 'supporter') })),
     sb.from('stats_month').select('handle,diamonds,live_minutes,valid_days').eq('month', monthKey(0)),
     sb.from('points_balance').select('*')]);
   const s = Object.fromEntries((st || []).map(r => [r.handle, r])), b = Object.fromEntries((bal || []).map(r => [r.user_id, r.balance]));
