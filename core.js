@@ -268,7 +268,7 @@ function listen() {
 }
 
 /* ---------- notifications ---------- */
-const NK = { points: ['coin', 'g'], task: ['tasks', 'r'], reward: ['gift', 'g'], battle: ['battle', 'o'], support: ['help', 'b'], signup: ['user', 'v'], welcome: ['star', 'b'], announce: ['mega', 'b'], tournament: ['trophy', 'g'], ping: ['live', 'p'], supporter: ['heart', 'p'], live: ['live', 'r'], recap: ['live', 'b'], info: ['bell', 'b'] };
+const NK = { points: ['coin', 'g'], task: ['tasks', 'r'], reward: ['gift', 'g'], battle: ['battle', 'o'], support: ['help', 'b'], signup: ['user', 'v'], welcome: ['star', 'b'], announce: ['mega', 'b'], tournament: ['trophy', 'g'], ping: ['live', 'p'], supporter: ['heart', 'p'], live: ['live', 'r'], recap: ['live', 'b'], league: ['medal', 'v'], info: ['bell', 'b'] };
 async function openNotifs() {
   const { data } = await sb.from('notifications').select('*').eq('user_id', S.me.id).order('created_at', { ascending: false }).limit(50);
   const list = data || [];
@@ -284,14 +284,14 @@ async function openNotifs() {
 const NAV = [
   ['Overview', [['home', 'Home', 'home'], ['livefest', 'LIVE Fest', 'fest'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'Announcements', 'mega']]],
   ['Supporters', [['supporters', 'Supporters', 'heart'], ['gifters', 'Top Gifters', 'crown']]],
-  ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['chat/global', 'Global Chat', 'users']]],
+  ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['chat/global', 'Global Chat', 'users'], ['coach', 'Vizzion Coach', 'bolt', 'new']]],
   ['Performance', [['performance', 'Performance', 'chart'], ['recaps', 'LIVE Recaps', 'live', 'new'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
   ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup']]],
   ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
   ['Help', [['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
 ];
 const FAN_NAV = [['Fan club', [['fan', 'Home', 'home'], ['fanchat', 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
-const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
+const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
 const ROOTS = ['home', 'messages', 'tasks', 'battles', 'you', 'fan', 'fanchat'];
 function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
 function buildNav() {

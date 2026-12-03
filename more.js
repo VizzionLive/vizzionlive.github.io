@@ -9,7 +9,7 @@ const GRID = [
   ['Performance', [['performance', 'Performance', 'chart', 'b'], ['recaps', 'LIVE Recaps', 'live', 'r'], ['rankings', 'Daily Rankings', 'crown', 'g'], ['board', 'Leaderboard', 'trophy', 'o'], ['gifters', 'Top Gifters', 'heart', 'p'], ['tiers', 'Tiers', 'star', 'v']]],
   ['Compete', [['battles', 'Battles', 'battle', 'o'], ['tournaments', 'Tournaments', 'cup', 'g'], ['achievements', 'Badges', 'medal', 'v']]],
   ['Rewards', [['rewards', 'Rewards', 'gift', 'g'], ['refer', 'Refer & Earn', 'link', 'gr'], ['guides', 'LIVE Guides', 'book', 't']]],
-  ['Help', [['support', 'Support', 'help', 'b'], ['account', 'Account', 'gear', 'v']]]
+  ['Help', [['coach', 'Coach', 'bolt', 'v'], ['support', 'Support', 'help', 'b'], ['account', 'Account', 'gear', 'v']]]
 ];
 P.you = P.more = async () => {
   const sup = isSupporter();

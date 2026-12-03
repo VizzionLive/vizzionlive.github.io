@@ -1,5 +1,5 @@
-const C = 'vizzion-v23';
-const SHELL = ['./', 'index.html', 'style.css?v=15', 'core.js?v=15', 'home.js?v=15', 'earn.js?v=15', 'stats.js?v=15', 'compete.js?v=15', 'social.js?v=15', 'more.js?v=15', 'team.js?v=15', 'live.js?v=15', 'admin.js?v=15', 'admin2.js?v=15', 'manifest.webmanifest', 'icon.png'];
+const C = 'vizzion-v24';
+const SHELL = ['./', 'index.html', 'style.css?v=16', 'core.js?v=16', 'home.js?v=16', 'earn.js?v=16', 'stats.js?v=16', 'compete.js?v=16', 'social.js?v=16', 'more.js?v=16', 'team.js?v=16', 'fun.js?v=16', 'live.js?v=16', 'admin.js?v=16', 'admin2.js?v=16', 'manifest.webmanifest', 'icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

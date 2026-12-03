@@ -60,14 +60,17 @@ function tipFor(s, avgPH) {
 function recapCard(s, avgPH, opts = {}) {
   const live = s.ended_at == null, [ti, tip] = tipFor(s, avgPH);
   const lost = Math.max(0, (s.battles || 0) - (s.wins || 0));
-  return `<div class="card recap click${live ? ' on' : ''}" data-room="${esc(s.room_id)}">
-    <div class="row between"><div><div class="cap">${live ? '<span class="livepill">LIVE</span> Started ' + timeOf(s.started_at) : dateNice(s.started_at) + ' · ' + timeOf(s.started_at) + ' ET'}</div>
-      ${opts.handle ? `<div class="small" style="font-weight:700;margin-top:4px">@${esc(s.handle)}</div>` : ''}</div>
-      <span class="chip">${I.clock} ${dur(s.duration_secs)}</span></div>
-    <div class="row" style="gap:10px;align-items:baseline;margin-top:10px"><span class="rv">${fmt(s.diamonds)}</span><span class="lbl">diamonds${perHour(s) ? ' · ' + short(perHour(s)) + '/hr' : ''}</span></div>
-    <div class="rgrid">${[[s.battles ? s.wins + '–' + lost : '–', 'Battles'], [fmt(s.gifters || 0), 'Gifters'], [fmt(s.gift_events || 0), 'Gifts'], s.likes ? [short(s.likes), 'Likes'] : s.joins ? [short(s.joins), 'Joined'] : null].filter(Boolean).map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+  const prev = opts.prev, pct = prev && prev.diamonds > 0 && !live ? Math.round((s.diamonds / prev.diamonds - 1) * 100) : null;
+  const dt = new Date(s.started_at), dnum = dt.toLocaleDateString('en-US', { day: 'numeric', timeZone: 'America/New_York' }), dw = dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/New_York' }).toUpperCase();
+  const cells = [[s.battles ? s.wins + '–' + lost : '–', 'Battles'], [fmt(s.gifters || 0), 'Gifters'], [fmt(s.gift_events || 0), 'Gifts'], s.likes ? [short(s.likes), 'Likes'] : s.joins ? [short(s.joins), 'Joined'] : null].filter(Boolean);
+  return `<div class="card recap click${live ? ' on' : pct == null ? '' : pct >= 0 ? ' up' : ' down'}" data-room="${esc(s.room_id)}">
+    <div class="row" style="gap:12px;align-items:center"><div class="dbadge"><b>${dnum}</b><span>${dw}</span></div>
+      <div style="flex:1;min-width:0"><div class="row" style="gap:6px;flex-wrap:wrap"><b style="font-size:15px">@${esc(s.handle)}</b>${live ? '<span class="livepill">LIVE</span>' : opts.isNew ? '<span class="chip new">NEW</span>' : ''}</div>
+      <div class="lbl">${timeOf(s.started_at)}${s.ended_at ? ' – ' + timeOf(s.ended_at) : ''} ET · ${dur(s.duration_secs)}</div></div></div>
+    <div class="row" style="gap:10px;align-items:baseline;margin-top:12px;flex-wrap:wrap"><span class="rv">${fmt(s.diamonds)}</span><span class="lbl">diamonds${perHour(s) ? ' · ' + short(perHour(s)) + '/hr' : ''}</span>${pct != null ? `<span class="delta ${pct >= 0 ? 'up' : 'down'}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}% vs last</span>` : ''}</div>
+    <div class="rgrid">${cells.map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
     ${s.top_gifter ? `<div class="tg">${I.crown}<div style="min-width:0"><div class="t">@${esc(s.top_gifter)}</div><div class="s">Top gifter · ${fmt(s.top_gifter_diamonds || 0)} diamonds</div></div></div>` : ''}
-    <div class="tip">${I[ti] || I.star}<span>${esc(tip)}</span></div>
+    <div class="tip">${I[ti] || I.star}<span>${live ? '' : '<span class="nextlive">NEXT LIVE</span>'}${esc(tip)}</span></div>
     ${s.partial ? '<div class="tiny dim mt">Tracking started a few minutes into this stream, so the first part is missing.</div>' : ''}
   </div>`;
 }
@@ -95,30 +98,44 @@ function battleRow(b) {
 }
 
 /* ---------- LIVE Recaps page ---------- */
+const seenKey = () => 'vz_seen_recaps_' + (S.me?.id || '');
+const dayLabel = iso => new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+let rq = '';
 P.recaps = async (arg) => {
+  const team = isStaff() && !arg && !S.preview;
   const h = (isStaff() && arg ? String(arg) : myH()).toLowerCase();
-  setTitle(arg && isStaff() ? '@' + h + ' · Recaps' : 'LIVE Recaps');
-  const [streams, bs] = await Promise.all([streamsFor(h, 40), battlesFor(h, 200)]);
+  setTitle(team ? 'LIVE Recaps' : arg && isStaff() ? '@' + h + ' · Recaps' : 'LIVE Recaps');
+  const [streams, bs] = team
+    ? [((await sb.from('live_streams').select('*').order('started_at', { ascending: false }).limit(80)).data || []), ((await sb.from('live_battles').select('*').order('started_at', { ascending: false }).limit(400)).data || [])]
+    : await Promise.all([streamsFor(h, 40), battlesFor(h, 200)]);
   const done = streams.filter(s => s.ended_at);
-  const live = streams.find(s => !s.ended_at);
+  const live = streams.filter(s => !s.ended_at);
   const wk = done.filter(s => Date.now() - new Date(s.started_at) < 7 * 86400000);
   const sum = wk.reduce((a, s) => (a.d += s.diamonds, a.t += s.duration_secs || 0, a), { d: 0, t: 0 });
   const phs = done.map(perHour).filter(Boolean), avgPH = phs.length ? Math.round(phs.reduce((a, b) => a + b, 0) / phs.length) : 0;
   const r30 = rec(bs.filter(b => b.started_at && Date.now() - new Date(b.started_at) < 30 * 86400000));
   const best = done.slice().sort((a, b) => b.diamonds - a.diamonds)[0];
+  let seen = []; try { seen = JSON.parse(localStorage.getItem(seenKey()) || '[]'); } catch (e) {}
+  const seenSet = new Set(seen), first = !seen.length;
+  const prevOf = s => done.find(x => x.handle === s.handle && x.started_at < s.started_at);
+  const list = rq ? done.filter(s => s.handle.includes(rq.toLowerCase())) : done;
+  let lastDay = '', groups = '';
+  for (const s of list) { const d = dayLabel(s.started_at); if (d !== lastDay) { groups += `<div class="rday">${esc(d)}</div>`; lastDay = d; } groups += recapCard(s, avgPH, { prev: prevOf(s), isNew: !first && !seenSet.has(s.room_id) }); }
   $('view').innerHTML = `<div class="fade">
     <div class="hero">
-      <div class="row between"><span class="cap" style="color:#B3C5EE">${arg && isStaff() ? '@' + esc(h) + ' · ' : ''}Last 7 days</span>${ico('live', 'r', true)}</div>
+      <div class="row between"><span class="cap" style="color:#B3C5EE">${team ? (isAdmin() ? 'All creators' : 'Your creators') + ' · ' : arg && isStaff() ? '@' + esc(h) + ' · ' : ''}Last 7 days</span>${ico('live', 'r', true)}</div>
       <div class="big" style="margin:8px 0 6px">${fmt(sum.d)}</div>
       <div class="lbl">diamonds across ${wk.length} stream${wk.length === 1 ? '' : 's'} · ${dur(sum.t)} LIVE</div>
-      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${avgPH ? short(avgPH) + ' per hour' : 'Per hour after your first stream'}</span><span class="chip">${I.battle} ${r30.n ? r30.w + '–' + r30.l + ' battles · 30d' : 'No battles yet'}</span>${best ? `<span class="chip gold">Best ${short(best.diamonds)}</span>` : ''}</div>
+      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${avgPH ? short(avgPH) + ' per hour' : 'Per hour after the first stream'}</span><span class="chip">${I.battle} ${r30.n ? r30.w + 'W · ' + r30.l + 'L · 30d' : 'No battles yet'}</span>${best ? `<span class="chip gold">Best ${short(best.diamonds)}</span>` : ''}</div>
     </div>
-    ${live ? sh('Happening now', 'Updates every couple of minutes') + recapCard(live, avgPH) : ''}
-    ${sh('Your streams', done.length ? 'Tap one for battles and details' : '')}
-    ${done.map(s => recapCard(s, avgPH)).join('') || `<div class="card">${empty('live', 'No recaps yet', "Your next LIVE gets a full recap here a few minutes after you end it: diamonds, top gifter, battles and a tip.")}</div>`}
+    ${live.length ? sh('Happening now', 'Updates every couple of minutes') + live.map(s => recapCard(s, avgPH)).join('') : ''}
+    ${team ? `<input class="inp mb" id="rq" placeholder="Search a creator" value="${esc(rq)}">` : ''}
+    ${groups || `<div class="card">${empty('live', 'No recaps yet', team ? 'Recaps show up a few minutes after any of your creators ends a stream.' : "Your next LIVE gets a full recap here a few minutes after you end it: diamonds, top gifter, battles and a tip.")}</div>`}
     <p class="tiny dim" style="text-align:center;margin-top:14px">Recaps come from Vizzion's LIVE tracking and may differ slightly from TikTok's own numbers.</p>
   </div>`;
-  $('view').querySelectorAll('[data-room]').forEach(c => c.onclick = () => { const s = streams.find(x => x.room_id === c.dataset.room); if (s) recapSheet(s, bs, avgPH); });
+  try { localStorage.setItem(seenKey(), JSON.stringify([...new Set([...seen, ...done.map(s => s.room_id)])].slice(-300))); } catch (e) {}
+  $('view').querySelectorAll('[data-room]').forEach(c => c.onclick = () => { const s = streams.find(x => x.room_id === c.dataset.room); if (s) recapSheet(s, bs.filter(b => b.handle === s.handle), avgPH); });
+  const q = $('rq'); if (q) q.oninput = () => { rq = q.value.trim(); clearTimeout(q._t); q._t = setTimeout(() => P.recaps(arg).then(() => { const n = $('rq'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }), 250); };
 };
 
 /* ---------- TikTok battle record card ---------- */
