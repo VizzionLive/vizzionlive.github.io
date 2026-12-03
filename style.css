@@ -662,7 +662,7 @@ button:active,.click:active,.card.click:active{transform:scale(.97)}
 
 /* ---------- profiles ---------- */
 .pcardx{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,#0E1630,#0A1022);margin-bottom:12px}
-.pcardx.mini .pbanner{height:96px}
+.pcardx.sm .pbanner{height:96px}
 .pbanner{position:relative;height:150px;overflow:hidden}
 .pbanner .bnfx{position:absolute;inset:0;pointer-events:none}
 .bn-aurora,.pbanner.bn-aurora{background:radial-gradient(120% 90% at 10% 0%,#7DE3FF 0%,transparent 50%),radial-gradient(90% 120% at 100% 100%,#A98BFF 0%,transparent 55%),linear-gradient(135deg,#1B3FA0,#3D8BFF)}
@@ -685,7 +685,7 @@ button:active,.click:active,.card.click:active{transform:scale(.97)}
 .pbanner.bn-gold .bnfx,.pbanner.bn-diamond .bnfx,.pbanner.bn-elite .bnfx,.pbanner.bn-holo .bnfx,.pbanner.bn-crown .bnfx{background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);background-size:250% 100%;animation:shine 4.5s ease-in-out infinite}
 @keyframes shine{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
 .phead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 16px;margin-top:-48px;position:relative;z-index:1}
-.pcardx.mini .phead{margin-top:-36px}
+.pcardx.sm .phead{margin-top:-36px}
 .pact{display:flex;gap:8px;padding-bottom:6px}
 .pbody{padding:10px 18px 18px}
 .pbody h2{font-size:24px;line-height:1.15;margin:0}
@@ -749,7 +749,7 @@ button:active,.click:active,.card.click:active{transform:scale(.97)}
 .card .mini{background:rgba(125,180,255,.06)}
 .earnrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .earnrow:first-of-type{border-top:0}
-.earnrow b{display:block;font-size:14px}.earnrow span{font-size:13px;color:var(--ink2);line-height:1.45}
+.earnrow>div>b{display:block;font-size:14px}.earnrow span{font-size:13px;color:var(--ink2);line-height:1.45}
 .grad{padding:12px 4px;border-top:1px solid var(--line)}
 .card .grad:first-child{border-top:0}
 .grad.done{opacity:.85}

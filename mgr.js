@@ -29,7 +29,7 @@ function viewBar() {
   $('viewAsExit').onclick = () => exitViewAs();
 }
 async function enterViewAs(id) {
-  const { data: m, error } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+  const { data: m, error } = await sb.from('profiles').select('id,tiktok_handle,display_name,role,status,manager_group,manager_id,avatar_url,ref_code,bio,banner,banner_url,accent,frame,name_style,headline').eq('id', id).maybeSingle();
   if (error || !m) return toast('Could not load that manager');
   S.realMe = S.realMe || S.me; S.viewAs = m;
   S.me = { ...m, role: 'manager' };

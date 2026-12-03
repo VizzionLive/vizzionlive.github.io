@@ -114,7 +114,7 @@ P.editprofile = async () => {
   const sw = (kind, list, cur) => list.map(([k, l, r]) => { const ok = can(kind, k, r); return `<button class="sw ${kind}sw ${cur === k ? 'on' : ''} ${ok ? '' : 'locked'}" data-k="${k}" data-kind="${kind}" title="${esc(ruleText(r))}">
       ${kind === 'banner' ? `<i class="bn-${k}"></i>` : kind === 'frame' ? `<span class="pframe ${k !== 'none' ? 'fr-' + k : ''}" style="--sz:40px">${avatar(me.tiktok_handle, 40, me.avatar_url)}</span>` : `<span class="pname ns-${k}">Aa</span>`}
       <b>${esc(l)}</b><small>${ok ? (cur === k ? 'Using' : 'Unlocked') : esc(ruleText(r))}</small>${ok ? '' : `<em>${I.lock || '🔒'}</em>`}</button>`; }).join('');
-  const preview = () => `<div class="pcardx mini" style="--ac:${accentHex(st.accent)}"><div class="${bannerClass(st)}" style="${bannerStyle(st)}"><i class="bnfx"></i></div>
+  const preview = () => `<div class="pcardx sm" style="--ac:${accentHex(st.accent)}"><div class="${bannerClass(st)}" style="${bannerStyle(st)}"><i class="bnfx"></i></div>
     <div class="phead">${framed(me.tiktok_handle, 72, me.avatar_url, st.frame, false)}</div>
     <div class="pbody"><h2 style="font-size:20px">${nameHtml(me.display_name || '@' + me.tiktok_handle, st.name_style)}</h2><div class="lbl">@${esc(me.tiktok_handle)}</div>${st.headline ? `<p class="phl">${esc(st.headline)}</p>` : '<p class="phl dim">Add a headline below</p>'}${st.goal ? `<div class="pgoal">${I.target}<span>Goal</span><b>${esc(st.goal)}</b></div>` : ''}</div></div>`;
   $('view').innerHTML = `<div class="fade edprof">
@@ -199,7 +199,7 @@ P.you = P.more = async (...a) => {
   if (isSupporter() || !S.route.match(/^(you|more)/)) return;
   const hero = document.querySelector('#view .hero'); if (!hero) return;
   const me = S.me, card = document.createElement('div');
-  card.className = 'pcardx mini click';
+  card.className = 'pcardx sm click';
   card.style.setProperty('--ac', accentHex(me.accent));
   card.innerHTML = `<div class="${bannerClass(me)}" style="${bannerStyle(me)}"><i class="bnfx"></i></div><div class="phead">${framed(me.tiktok_handle, 64, me.avatar_url, me.frame || 'classic', false)}<div class="pact"><button class="btn sm" id="youEdit">${I.edit || I.gear} Customize</button></div></div>
     <div class="pbody"><h2 style="font-size:19px">${nameHtml(me.display_name || '@' + me.tiktok_handle, me.name_style)}</h2><div class="lbl">${me.headline ? esc(me.headline) : 'Tap to see your profile'}</div></div>`;
