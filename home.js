@@ -151,16 +151,21 @@ function compose(ppl) {
     <div class="g2"><label class="fld"><span>Send to</span><select id="aA"><option value="all">Everyone</option>${groups.map(g => `<option value="group:${esc(g)}">${esc(g)}</option>`).join('')}</select></label>
     <label class="fld"><span>Button</span><select id="aR">${ROUTES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label></div>
     <label class="fld"><span>Button text (optional)</span><input id="aL" maxlength="30" placeholder="Open LIVE Fest"></label>
+    <label class="toggle"><input type="checkbox" id="aPop" checked> Pop up on everyone's screen</label>
+    <div id="aToneRow"><div class="lbl" style="margin:2px 0 8px">Pop-up color</div><div class="tonepick">${[['blue', '#3D8BFF'], ['gold', '#F5C451'], ['pink', '#FF5FC8'], ['green', '#34D399'], ['violet', '#A98BFF'], ['red', '#FF5A7A']].map(([k, c], i) => `<button type="button" data-tone="${k}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div></div>
     <label class="toggle"><input type="checkbox" id="aP"> Pin to the top of Home</label>
     <button class="btn primary block" id="aGo">${I.send} Post announcement</button>`, (el, close) => {
+    let tone = 'blue';
+    el.querySelectorAll('[data-tone]').forEach(b => b.onclick = () => { tone = b.dataset.tone; el.querySelectorAll('[data-tone]').forEach(x => x.classList.toggle('on', x === b)); });
+    el.querySelector('#aPop').onchange = e => el.querySelector('#aToneRow').style.display = e.target.checked ? '' : 'none';
     el.querySelector('#aGo').onclick = async () => {
       const title = el.querySelector('#aT').value.trim(), body = el.querySelector('#aB').value.trim();
       if (!title || !body) return toast('Add a title and a message');
       const route = el.querySelector('#aR').value;
       el.querySelector('#aGo').disabled = true;
-      const { error } = await sb.from('announcements').insert({ title, body, audience: el.querySelector('#aA').value, cta_route: route || null, cta_label: route ? (el.querySelector('#aL').value.trim() || (ROUTES.find(r => r[0] === route) || [])[1]) : null, pinned: el.querySelector('#aP').checked, created_by: S.me.id });
+      const { error } = await sb.from('announcements').insert({ title, body, audience: el.querySelector('#aA').value, cta_route: route || null, cta_label: route ? (el.querySelector('#aL').value.trim() || (ROUTES.find(r => r[0] === route) || [])[1]) : null, pinned: el.querySelector('#aP').checked, popup: el.querySelector('#aPop').checked, tone, created_by: S.me.id });
       if (error) { el.querySelector('#aGo').disabled = false; return err(error); }
-      close(); toast('Posted. Everyone got a notification.'); P.announcements();
+      close(); toast(el.querySelector('#aPop').checked ? 'Posted. It pops up on everyone\'s screen.' : 'Posted. Everyone got a notification.'); P.announcements();
     };
   });
 }
