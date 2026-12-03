@@ -26,10 +26,13 @@ P.you = P.more = async () => {
       <button class="btn sm mt" data-go2="account">${I.camera} Edit profile</button>
     </div>
     ${grid.map(([h, items]) => `<div class="cap menu-h">${h}</div><div class="menu">${items.map(([k, l, ic, c]) => `<button data-go2="${k}">${ico(ic, c)}${l}</button>`).join('')}</div>`).join('')}
+    ${isStaff() ? `<div class="card mt2"><div class="chead"><div><h3>Preview a creator</h3><div class="lbl">See Home, Tasks and Performance with a creator's real stats</div></div>${ico('users', 'v')}</div><div class="row" style="gap:8px"><input class="inp" id="pvH" placeholder="@handle" value="${esc(S.preview || '')}"><button class="btn sm" id="pvGo">Preview</button></div>${S.preview ? '<button class="btn xs ghost mt" id="pvOff">Stop previewing</button>' : ''}</div>` : ''}
     <button class="btn block mt2" id="signOut">${I.out} Sign out</button>
     <p class="tiny dim" style="text-align:center;margin-top:16px">Vizzion Live · v4</p>
   </div>`;
   $('view').querySelectorAll('[data-go2]').forEach(b => b.onclick = () => go(b.dataset.go2));
+  const pv = $('pvGo'); if (pv) pv.onclick = () => { const h = $('pvH').value.trim().replace(/^@/, '').toLowerCase(); if (h) Vz.setPreview(h); };
+  const po = $('pvOff'); if (po) po.onclick = () => Vz.setPreview(null);
   $('signOut').onclick = async () => { await sb.auth.signOut(); location.hash = ''; location.reload(); };
 };
 

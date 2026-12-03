@@ -112,7 +112,7 @@ const levelOf = (mins, days) => { let l = 0; for (const x of LEVELS) if (mins >=
 
 let statsCache = null;
 async function myStats(force, handle) {
-  const h = handle || S.me.tiktok_handle;
+  const h = handle || S.preview || S.me.tiktok_handle;
   if (!handle && statsCache && !force && Date.now() - statsCache.t < 60000) return statsCache.v;
   const cur = monthKey(0), last = monthKey(-1);
   const [m, d] = await Promise.all([
@@ -331,13 +331,15 @@ function go(route, fromHash) {
   $('ptitle').textContent = TITLES[name] || '';
   $('backBtn').classList.toggle('hide', root);
   $('menuBtn').classList.toggle('hide', !root);
+  $('meBtn').classList.toggle('hide', !root);
   window.scrollTo(0, 0);
   $('view').innerHTML = skel();
   Promise.resolve(Vz.pages[name](arg)).catch(e => { console.error(e); $('view').innerHTML = `<div class="card">${empty('help', 'Something went wrong', e.message || String(e))}</div>`; });
 }
 function setTitle(t) { $('ptitle').textContent = t; }
+function setPreview(h) { S.preview = h || null; statsCache = null; toast(h ? 'Showing stats for @' + h : 'Back to your own stats'); go(S.route, true); }
 
 function start() { wireAuth(); boot(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 
-return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, start, pages: {} };
+return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, setPreview, start, pages: {} };
 })();

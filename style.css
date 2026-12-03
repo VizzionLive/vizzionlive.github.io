@@ -301,7 +301,8 @@ table.tbl tr.cur td{color:var(--blue2);font-weight:650}
 .badge .medal svg{width:100%;height:100%}
 .badge h4{font-size:14.5px}
 .badge p{margin:3px 0 0;font-size:12px;color:var(--mute);line-height:1.4;min-height:34px}
-.badge.lock .medal{filter:grayscale(1) brightness(.55);opacity:.8}
+.badge.lock .medal{filter:saturate(.6) brightness(.8);opacity:.7}
+.badge.lock::after{content:"";position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:8px;background:rgba(125,180,255,.1) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238E9BB8%27 stroke-width=%272%27 stroke-linecap=%27round%27%3E%3Crect x=%275%27 y=%2711%27 width=%2714%27 height=%2710%27 rx=%273%27/%3E%3Cpath d=%27M8 11V8a4 4 0 0 1 8 0v3%27/%3E%3C/svg%3E") center/14px no-repeat}
 .badge.got{border-color:rgba(245,196,81,.32)}
 .badge .ptsTag{margin-top:8px}
 
