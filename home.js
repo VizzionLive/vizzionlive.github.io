@@ -83,9 +83,9 @@ P.home = async () => {
   }
   $('view').innerHTML = `<div class="fade">
     <div class="row between" style="margin:2px 2px 14px">
-      <div class="row" style="gap:12px">${ringAv(S.me.tiktok_handle, 52)}<div><div class="lbl">${greet()}</div><h2 style="font-size:24px">@${esc(S.me.tiktok_handle)}</h2></div></div>
+      <div class="row" style="gap:12px">${ringAv(S.preview || S.me.tiktok_handle, 52)}<div><div class="lbl">${greet()}</div><h2 style="font-size:24px">@${esc(S.preview || S.me.tiktok_handle)}</h2></div></div>
     </div>
-    <div class="row wrap mb" style="gap:6px">${tierTag(tier.name)}<span class="chip ${streak ? 'gold' : ''}">${I.fire} ${streak} day streak</span>${S.me.manager_group ? `<span class="chip">${I.users} ${esc(S.me.manager_group)}</span>` : ''}</div>
+    <div class="row wrap mb" style="gap:6px">${S.preview ? '<span class="chip violet">Preview</span>' : ''}${tierTag(tier.name)}<span class="chip ${streak ? 'gold' : ''}">${I.fire} ${streak} day streak</span>${S.me.manager_group ? `<span class="chip">${I.users} ${esc(S.me.manager_group)}</span>` : ''}</div>
     ${showAnn ? `<div class="annbar" data-go2="announcements">${ico('mega', 'b')}<div style="flex:1;min-width:0"><div class="cap" style="color:#A9CCFF">${a.pinned ? 'Pinned' : 'New'} · ${ago(a.created_at)}</div><div class="t">${esc(a.title)}</div></div><span class="muted">${I.chev}</span></div>` : ''}
     ${ui.tripCard(trip, s.months)}
     <div class="hero">
@@ -93,7 +93,7 @@ P.home = async () => {
       <div class="big" style="margin:8px 0 10px">${fmt(c.diamonds)}</div>
       <div class="row wrap" style="gap:6px"><span class="chip blue">On pace for ${short(pace)}</span><span class="chip">Day ${dN} of ${dIn}</span><span class="chip">≈ ${usd(c.diamonds)}</span></div>
       <div class="bars">${days.map(d => `<i class="${d === today() ? 'now' : byDay[d] ? 'has' : ''}" style="height:${Math.max(4, Math.round((byDay[d] || 0) / max * 100))}%"></i>`).join('')}</div>
-      <div class="axis"><span>${monthName(cm, 'short')} 1</span><span>Today</span><span>${monthName(cm, 'short')} ${dIn}</span></div>
+      <div class="axis"><span>${monthName(cm, 'short')} 1</span><span>Today · ${monthName(cm, 'short')} ${dN}</span><span>${monthName(cm, 'short')} ${dIn}</span></div>
       ${tierRow}
     </div>
     <div class="g2 mb">

@@ -152,11 +152,11 @@ P.tasks = async () => {
   const general = (tasks || []).filter(x => x.category !== 'livefest'), fest = (tasks || []).filter(x => x.category === 'livefest');
   const open = (tasks || []).filter(x => !['approved', 'pending'].includes(sub[x.id]?.status));
   const grab = open.reduce((a, x) => a + x.points, 0), earned = (led || []).reduce((a, x) => a + x.amount, 0);
-  const rank = (month || []).findIndex(r => r.handle === S.me.tiktok_handle) + 1, total = (month || []).length;
+  const rank = (month || []).findIndex(r => r.handle === (S.preview || S.me.tiktok_handle)) + 1, total = (month || []).length;
   const left = daysIn(cm) - dayOfMonth() + 1;
   const joined = new Date(S.me.created_at), dSince = Math.floor((Date.now() - joined) / 86400000);
   let rising = '';
-  if (dSince < 14) {
+  if (dSince < 14 && S.me.role === 'creator' && !S.preview) {
     const start = Vz.dayStr(joined), win = s.daily.filter(d => d.day >= start);
     const dia = win.reduce((a, d) => a + d.diamonds, 0), mins = win.reduce((a, d) => a + d.live_minutes, 0);
     rising = `<div class="task"><span class="ico p">${I.rocket}</span><div><div style="font-weight:650">Rising Star</div><div class="lbl">100K diamonds + 40 LIVE hours in your first 14 days · ${14 - dSince} days left</div>

@@ -61,15 +61,15 @@ P.board = async () => {
   rows.forEach((r, i) => r.rk = i + 1);
   if (lbTier !== 'All') rows = rows.filter(r => r.tier === lbTier);
   const val = r => lbMetric === 'd' ? short(r.diamonds) : hh(r.live_minutes);
-  const me = rows.find(r => r.handle === S.me.tiktok_handle);
+  const me = rows.find(r => r.handle === (S.preview || S.me.tiktok_handle));
   const top = rows.slice(0, 3), rest = rows.slice(3, lbAll ? rows.length : 50);
   $('view').innerHTML = `<div class="fade">
     <div class="row between wrap mb" style="gap:8px"><div class="seg">${[['today', 'Today'], ['month', 'This month'], ['last', 'Last month']].map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="seg">${[['d', 'Diamonds'], ['h', 'Hours']].map(([k, l]) => `<button data-k="${k}" class="${k === lbMetric ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="chips mb">${['All', ...S.tiers.map(t => t.name)].map(t => `<button data-t="${t}" class="${t === lbTier ? 'on' : ''}">${t}</button>`).join('')}</div>
-    ${me ? `<div class="card row between" style="border-color:rgba(61,139,255,.4)"><div class="row" style="gap:12px">${ringAv(S.me.tiktok_handle, 42)}<div><div class="lbl">Your place</div><div style="font:700 20px var(--hd)">#${me.rk} <span class="lbl" style="font:500 13px Inter">of ${(data || []).filter(r => r.diamonds > 0 || r.live_minutes > 0).length}</span></div></div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
+    ${me ? `<div class="card row between" style="border-color:rgba(61,139,255,.4)"><div class="row" style="gap:12px">${ringAv((S.preview || S.me.tiktok_handle), 42)}<div><div class="lbl">Your place</div><div style="font:700 20px var(--hd)">#${me.rk} <span class="lbl" style="font:500 13px Inter">of ${(data || []).filter(r => r.diamonds > 0 || r.live_minutes > 0).length}</span></div></div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
     ${top.length ? `<div class="podium">${top.map((r, i) => `<div class="pod p${i + 1}">${i === 0 ? `<span class="crown">${Vz.I.crown}</span>` : ''}${ringAv(r.handle, i ? 44 : 56, i === 0 ? 'gold' : '')}<div class="h">@${esc(r.handle)}</div><div style="margin:4px 0">${tierTag(r.tier, true)}</div><div class="n">${val(r)}</div><div class="lbl">#${r.rk}</div></div>`).join('')}</div>` : ''}
-    <div class="card tight">${rest.map(r => `<div class="li ${r.handle === S.me.tiktok_handle ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk">${r.rk}</div>${avatar(r.handle, 38)}</div><div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${lbMetric === 'd' ? hh(r.live_minutes) + ' LIVE' : short(r.diamonds) + ' diamonds'}</span></div></div><div class="num">${val(r)}</div></div>`).join('') || (top.length ? '' : empty('trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today.' : 'No stats for this period.'))}</div>
+    <div class="card tight">${rest.map(r => `<div class="li ${r.handle === (S.preview || S.me.tiktok_handle) ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk">${r.rk}</div>${avatar(r.handle, 38)}</div><div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${lbMetric === 'd' ? hh(r.live_minutes) + ' LIVE' : short(r.diamonds) + ' diamonds'}</span></div></div><div class="num">${val(r)}</div></div>`).join('') || (top.length ? '' : empty('trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today.' : 'No stats for this period.'))}</div>
     ${!lbAll && rows.length > 50 ? `<button class="btn block" id="lbMore">Show all ${rows.length} creators</button>` : ''}
   </div>`;
   const v = $('view');
