@@ -370,4 +370,21 @@ const tourBoot = setInterval(() => {
 }, 900);
 wrap('coach', async () => { const f = $('view').querySelector('.fade'); if (f) { f.insertAdjacentHTML('beforeend', '<p class="tiny dim" style="text-align:center;margin-top:12px"><button class="link" id="replayTour">Replay the app tour</button></p>'); $('replayTour').onclick = ui.tour; } });
 
+
+/* ---------- points pill: quick look instead of jumping away ---------- */
+const pillBoot = setInterval(() => {
+  const pill = $('ptsPill'); if (!S.me || !pill || !$('sideNav') || !$('sideNav').children.length) return; if (isSupporter()) { clearInterval(pillBoot); return; }
+  clearInterval(pillBoot);
+  pill.onclick = async () => {
+    await Vz.refreshPoints();
+    const [{ data: rw }, { data: led }] = await Promise.all([sb.from('rewards').select('name,cost').eq('active', true).order('cost'), sb.from('points_ledger').select('amount,reason,created_at').eq('user_id', S.me.id).order('created_at', { ascending: false }).limit(4)]);
+    const nxt = (rw || []).find(r => r.cost > S.balance), pct = nxt ? Math.min(100, Math.round(S.balance / nxt.cost * 100)) : 100;
+    sheet(`<div class="row between mb"><div><div class="cap">Your points</div><div class="row" style="gap:8px;margin-top:6px"><i class="coin"></i><span style="font:700 30px var(--hd)">${fmt(S.balance)}</span></div></div>${ui.info('points')}</div>
+      ${nxt ? `<div class="lbl">${fmt(nxt.cost - S.balance)} more for <b style="color:var(--ink)">${esc(nxt.name)}</b></div><div class="prog lg gold"><i style="width:${pct}%"></i></div>` : `<div class="lbl">You can redeem any reward right now 🎉</div>`}
+      <div class="cap" style="margin:16px 0 6px">Latest</div>
+      ${(led || []).map(l => `<div class="li li2"><div><div class="t">${esc(l.reason)}</div><div class="s">${ago(l.created_at)}</div></div><span class="ptsTag" style="${l.amount < 0 ? 'color:var(--red)' : ''}">${l.amount > 0 ? '+' : ''}${fmt(l.amount)}</span></div>`).join('') || '<div class="lbl">Nothing yet. Your first points show up here.</div>'}
+      <div class="g2 mt"><button class="btn" data-pg="rewards#earn">How to earn</button><button class="btn gold" data-pg="rewards">Open Rewards</button></div>`, (el, close) => el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { close(); go('rewards'); if (b.dataset.pg.includes('#earn')) setTimeout(() => { const e = $('earn'); if (e) e.scrollIntoView({ behavior: 'smooth' }); }, 900); }));
+  };
+}, 900);
+
 })();

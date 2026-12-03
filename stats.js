@@ -81,11 +81,11 @@ P.board = async () => {
 
 /* ---------- tiers ---------- */
 P.tiers = async () => {
-  const s = await myStats(); const cur = tierOf(s.last), c = s.cur || { diamonds: 0, valid_days: 0, live_minutes: 0 }, nextM = tierOf(c);
+  const s = await myStats(); const cur = tierOf(s.last), c = s.cur || { diamonds: 0, valid_days: 0, live_minutes: 0 }; const pdN = Math.max(1, dayOfMonth()), pdIn = daysIn(monthKey(0)), proj = { diamonds: Math.round(c.diamonds / pdN * pdIn), valid_days: Math.min(pdIn, Math.round(c.valid_days / pdN * pdIn)), live_minutes: Math.round(c.live_minutes / pdN * pdIn) }, nextM = tierOf(proj);
   const req = t => [t.min_diamonds ? short(t.min_diamonds) + ' diamonds' : '', t.min_valid_days ? t.min_valid_days + ' valid days' : '', t.min_live_hours ? t.min_live_hours + ' LIVE hours' : ''].filter(Boolean).join(' + ') || 'Everyone starts here';
   $('view').innerHTML = `<div class="fade">
     <div class="hero"><div class="row between"><div><div class="cap" style="color:#B3C5EE">Your tier this month</div><div class="mt">${tierTag(cur.name)}</div></div>${ico('star', 'g', true)}</div>
-      <div class="row between mt2"><div><div class="lbl">On track for ${monthName(monthKey(1))}</div><div class="mt" style="margin-top:6px">${tierTag(nextM.name)}</div></div><div class="lbl" style="text-align:right">Points bonus<br><b style="color:var(--ink);font:700 18px var(--hd)">×${Number(cur.points_multiplier).toFixed(2).replace(/0$/, '')}</b></div></div>
+      <div class="row between mt2"><div><div class="lbl">On track for ${monthName(monthKey(1))} at your current pace</div><div class="mt" style="margin-top:6px">${tierTag(nextM.name)}</div></div><div class="lbl" style="text-align:right">Points bonus<br><b style="color:var(--ink);font:700 18px var(--hd)">×${Number(cur.points_multiplier).toFixed(2).replace(/0$/, '')}</b></div></div>
       <p class="lbl" style="margin:14px 0 0">Your tier is set from last month's results and holds for the whole month.</p></div>
     ${S.tiers.map(t => { const isCur = t.name === cur.name, gD = t.min_diamonds ? Math.min(100, c.diamonds / t.min_diamonds * 100) : 100, gV = t.min_valid_days ? Math.min(100, c.valid_days / t.min_valid_days * 100) : 100; return `<div class="card" style="${isCur ? 'border-color:rgba(61,139,255,.5)' : ''}">
       <div class="row between">${tierTag(t.name)}${isCur ? '<span class="chip blue">You</span>' : t.rank === cur.rank + 1 ? '<span class="chip">Next up</span>' : ''}</div>
