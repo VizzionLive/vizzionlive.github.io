@@ -99,6 +99,7 @@ function fxListen() {
   if (fxCh || !S.me) return;
   fxCh = sb.channel('fx-' + S.me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me.id }, p => {
     const n = p.new || {};
+    if (Vz.ui && Vz.ui.notifyOwns && Vz.ui.notifyOwns(n)) return;
     if (n.kind === 'recap' || n.kind === 'reward' || /\+/.test(n.title || '') || /Unlocked|Reached|Champion|approved/i.test(n.title || '')) Vz.confetti();
   }).subscribe();
 }

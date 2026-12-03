@@ -266,8 +266,8 @@ let rt = null;
 function listen() {
   if (rt) return;
   rt = sb.channel('live-' + S.me.id)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => { const m = payload.new; if (S.onMessage && S.onMessage(m)) return; if (m.sender_id !== S.me.id) refreshUnread(); })
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me.id }, payload => { S.notifUnread++; setCount('#bellDot', S.notifUnread); toast(payload.new.title); if (payload.new.kind === 'points') refreshPoints(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => { const m = payload.new; if (S.onMessage && S.onMessage(m)) return; if (m.sender_id !== S.me.id) { refreshUnread(); if (Vz.ui && Vz.ui.onMsg) Vz.ui.onMsg(m); } })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + S.me.id }, payload => { S.notifUnread++; setCount('#bellDot', S.notifUnread); (Vz.ui && Vz.ui.notify ? Vz.ui.notify(payload.new) : toast(payload.new.title)); if (payload.new.kind === 'points' || payload.new.kind === 'reward_unlock') refreshPoints(); })
     .subscribe();
 }
 
@@ -316,7 +316,7 @@ function buildNav() {
   $('meBtn').onclick = () => go('you');
   $('ptsPill').onclick = () => go('rewards');
   $('ptsPill').classList.toggle('hide', isSupporter());
-  $('bellBtn').onclick = openNotifs;
+  $('bellBtn').onclick = () => (Vz.ui && Vz.ui.openNotifs ? Vz.ui.openNotifs() : openNotifs());
   $('menuBtn').onclick = () => openSide(true);
   $('sideClose').onclick = () => openSide(false);
   $('scrim').onclick = () => openSide(false);

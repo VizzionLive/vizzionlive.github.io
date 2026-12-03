@@ -206,4 +206,5 @@ P.achievements = async () => {
       <div class="ptsTag" style="justify-content:center;width:100%"><i class="coin sm"></i>${fmt(b.points)}</div></div>`; }).join('')}</div>
   </div>`;
 };
+(Vz.ui = Vz.ui || {}).giftArt = giftArt; Vz.ui.giftLabel = giftLabel;
 })();

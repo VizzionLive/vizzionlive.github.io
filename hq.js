@@ -18,7 +18,7 @@ async function checkPopups(force) {
 ui.checkPopups = checkPopups;
 function nextPopup() {
   if (popOpen || !popQ.length) return;
-  if (document.querySelector('.tour, .wrapped') || !$('sheet').classList.contains('hide')) { setTimeout(nextPopup, 2500); return; }
+  if (document.querySelector('.tour, .wrapped, .mo') || !$('sheet').classList.contains('hide')) { setTimeout(nextPopup, 2500); return; }
   popOpen = true; showPopup(popQ.shift());
 }
 const TONES = { blue: ['#3D8BFF', '#1B2E6B'], gold: ['#F5C451', '#4A3208'], pink: ['#FF5FC8', '#4A0F3A'], green: ['#34D399', '#063A28'], violet: ['#A98BFF', '#2A1766'], red: ['#FF5A7A', '#4A0A18'] };
