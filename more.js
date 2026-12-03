@@ -6,7 +6,7 @@ const P = Vz.pages;
 const GRID = [
   ['Overview', [['livefest', 'LIVE Fest', 'fest', 'p'], ['tasks', 'Tasks', 'tasks', 'gr'], ['announcements', 'News', 'mega', 'b']]],
   ['Fans and chat', [['supporters', 'Supporters', 'heart', 'p'], ['messages', 'Messages', 'chat', 'b'], ['chat/global', 'Global Chat', 'users', 'v']]],
-  ['Performance', [['performance', 'Performance', 'chart', 'b'], ['rankings', 'Daily Rankings', 'crown', 'g'], ['board', 'Leaderboard', 'trophy', 'o'], ['tiers', 'Tiers', 'star', 'v']]],
+  ['Performance', [['performance', 'Performance', 'chart', 'b'], ['recaps', 'LIVE Recaps', 'live', 'r'], ['rankings', 'Daily Rankings', 'crown', 'g'], ['board', 'Leaderboard', 'trophy', 'o'], ['gifters', 'Top Gifters', 'heart', 'p'], ['tiers', 'Tiers', 'star', 'v']]],
   ['Compete', [['battles', 'Battles', 'battle', 'o'], ['tournaments', 'Tournaments', 'cup', 'g'], ['achievements', 'Badges', 'medal', 'v']]],
   ['Rewards', [['rewards', 'Rewards', 'gift', 'g'], ['refer', 'Refer & Earn', 'link', 'gr'], ['guides', 'LIVE Guides', 'book', 't']]],
   ['Help', [['support', 'Support', 'help', 'b'], ['account', 'Account', 'gear', 'v']]]

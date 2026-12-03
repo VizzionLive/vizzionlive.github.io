@@ -23,7 +23,8 @@ const dur = secs => hrs(Math.round((secs || 0) / 60));
 const perHour = s => s.duration_secs > 600 ? Math.round(s.diamonds / (s.duration_secs / 3600)) : 0;
 const rankPts = p => p <= 3 ? 90000 : p <= 10 ? 45000 : p <= 20 ? 30000 : p <= 50 ? 10000 : p <= 99 ? 5000 : 0;
 const RP = [['1–3', 90000], ['4–10', 45000], ['11–20', 30000], ['21–50', 10000], ['51–99', 5000]];
-const nextReset = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date()).filter(x => x.type !== 'literal').map(x => [x.type, +x.value])); let s = 20 * 3600 - ((p.hour % 24) * 3600 + p.minute * 60 + p.second); if (s <= 0) s += 86400; return Date.now() + s * 1000; };
+const nextReset = () => { const n = new Date(); let t = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 4); if (t <= Date.now()) t += 86400000; return t; };
+const resetLabel = () => { const t = new Date(nextReset()); const f = z => t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: z }).replace(':00', ''); return f('America/New_York') + ' ET · ' + f('America/Los_Angeles') + ' PT'; };
 
 /* ---------- data helpers ---------- */
 async function streamsFor(h, limit = 30) {
@@ -199,7 +200,7 @@ P.rankings = async () => {
       <div class="row between"><span class="cap" style="color:#E9D6A6">TikTok US · Daily Ranking</span>${ico('crown', 'g', true)}</div>
       <h2 style="font-size:23px;margin-top:8px;line-height:1.2">Finish in the top 99, get paid in points</h2>
       <div class="lbl" style="margin-top:6px">We watch the board all day. When it resets, points land in your account automatically.</div>
-      <div class="cap mt2" style="color:#E9D6A6">Resets in · 8 PM PT</div>${countHtml(nextReset())}
+      <div class="cap mt2" style="color:#E9D6A6">Resets at ${resetLabel()}</div>${countHtml(nextReset())}
       <div class="pay">${RP.map(([a, b]) => `<div><span>${a}</span><b>+${short(b)}</b></div>`).join('')}</div>
     </div>
     ${myCard}
