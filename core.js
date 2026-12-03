@@ -12,12 +12,15 @@ const hrs = m => { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) +
 const hh = m => (Math.round((m || 0) / 6) / 10).toString().replace(/\.0$/, '') + 'h';
 const usd = d => { const v = (d || 0) * 0.005; return '$' + (v < 100 ? v.toFixed(2) : fmt(Math.round(v))); };
 const etParts = (d = new Date()) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' }).formatToParts(d).filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
-const today = () => { const p = etParts(); return `${p.year}-${p.month}-${p.day}`; };
-const dayStr = d => { const p = etParts(d); return `${p.year}-${p.month}-${p.day}`; };
-const monthKey = (off = 0) => { const p = etParts(); let y = +p.year, m = +p.month + off; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
+/* TikTok's day and month run on UTC: a new day starts at 7 PM ET (8 PM during daylight time) */
+const tkParts = (d = new Date()) => { const x = new Date(d); return { year: String(x.getUTCFullYear()), month: String(x.getUTCMonth() + 1).padStart(2, '0'), day: String(x.getUTCDate()).padStart(2, '0') }; };
+const dayReset = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/New_York' }); };
+const today = () => { const p = tkParts(); return `${p.year}-${p.month}-${p.day}`; };
+const dayStr = d => { const p = tkParts(d); return `${p.year}-${p.month}-${p.day}`; };
+const monthKey = (off = 0) => { const p = tkParts(); let y = +p.year, m = +p.month + off; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
 const monthName = (k, len = 'long') => new Date(k + '-15T12:00:00').toLocaleString('en-US', { month: len });
 const daysIn = k => { const [y, m] = k.split('-').map(Number); return new Date(y, m, 0).getDate(); };
-const dayOfMonth = () => +etParts().day;
+const dayOfMonth = () => +tkParts().day;
 const ago = iso => { if (!iso) return ''; const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return 'now'; if (s < 3600) return Math.round(s / 60) + 'm'; if (s < 86400) return Math.round(s / 3600) + 'h'; if (s < 604800) return new Date(iso).toLocaleString('en-US', { weekday: 'short', timeZone: 'America/New_York' }); return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }); };
 const when = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 const dateNice = s => new Date((s.length <= 10 ? s + 'T12:00:00' : s)).toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
@@ -27,7 +30,7 @@ const show = id => { for (const s of ['boot', 'auth', 'join', 'wait', 'app']) $(
 const greet = () => { const h = +etParts().hour; return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const countParts = target => { let s = Math.max(0, Math.floor((new Date(target).getTime() - Date.now()) / 1000)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; return { d, h, m: Math.floor(s / 60) }; };
 const countHtml = target => { const c = countParts(target); const p = n => String(n).padStart(2, '0'); return `<div class="count"><div><b>${p(c.d)}</b><span>days</span></div><div><b>${p(c.h)}</b><span>hrs</span></div><div><b>${p(c.m)}</b><span>min</span></div></div>`; };
-const etMidnight = day => new Date(day + 'T00:00:00-05:00');
+const etMidnight = day => new Date(day + 'T00:00:00Z'); /* start of that TikTok day (7 PM ET the evening before) */
 async function copyText(text, msg = 'Copied') { try { await navigator.clipboard.writeText(text); toast(msg); } catch (e) { sheet(`<h3>Copy this</h3><input class="inp mt" value="${esc(text)}" readonly onclick="this.select()">`); } }
 
 /* ---------- icons ---------- */
@@ -291,9 +294,9 @@ const NAV = [
   ['Help', [['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
 ];
 const FAN_NAV = [['Fan club', [['fan', 'Home', 'home'], ['fanchat', 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
-const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', scout: 'Scout', pipeline: 'Pipeline', scripts: 'DM scripts', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
+const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', mrewards: 'Rewards & challenges', profile: 'Profile', editprofile: 'Edit profile', scout: 'Scout', pipeline: 'Pipeline', scripts: 'DM scripts', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
 const ROOTS = ['home', 'messages', 'tasks', 'battles', 'you', 'fan', 'fanchat'];
-function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['hq', 'Manager HQ', 'rocket', 'new'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['scout', 'Scout', 'target', 'new'], ['pipeline', 'Pipeline', 'link'], ['scripts', 'DM scripts', 'chat'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
+function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['hq', 'Manager HQ', 'rocket', 'new'], ['mrewards', 'Rewards & challenges', 'gift', 'new'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['scout', 'Scout', 'target', 'new'], ['pipeline', 'Pipeline', 'link'], ['scripts', 'DM scripts', 'chat'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
 function buildNav() {
   const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['battles', 'Battles', 'battle'], ['you', 'You', 'me']];
   $('tabs').innerHTML = tabs.map(([k, l, ic, b]) => `<button data-go="${k}" aria-label="${l}">${ic === 'me' ? avatar(S.me.tiktok_handle, 24) : I[ic]}<span>${l}</span>${b ? '<i class="dot hide" data-badge="messages"></i>' : ''}</button>`).join('');
@@ -342,5 +345,5 @@ function setPreview(h) { S.preview = h || null; statsCache = null; toast(h ? 'Sh
 
 function start() { wireAuth(); boot(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 
-return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, setPreview, start, pages: {} };
+return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, tkParts, dayReset, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, setPreview, start, buildNav, pages: {} };
 })();

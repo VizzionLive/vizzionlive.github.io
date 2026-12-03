@@ -15,7 +15,7 @@ P.you = P.more = async () => {
   const sup = isSupporter();
   const s = sup ? null : await myStats();
   const tier = s ? tierOf(s.last) : null;
-  const grid = sup ? [['Fan club', [['fan', 'Home', 'home', 'p'], ['fanchat', 'Fan chat', 'chat', 'b'], ['account', 'Account', 'gear', 'v']]]] : GRID.concat(isStaff() ? [['Staff', [['hq', 'Manager HQ', 'rocket', 'b'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users', 'b'], ['scout', 'Scout', 'target', 'o'], ['pipeline', 'Pipeline', 'link', 'p'], ['scripts', 'DM scripts', 'chat', 'v'], ['admin', isAdmin() ? 'Admin' : 'Review', 'shield', 'gr']]]] : []);
+  const grid = sup ? [['Fan club', [['fan', 'Home', 'home', 'p'], ['fanchat', 'Fan chat', 'chat', 'b'], ['account', 'Account', 'gear', 'v']]]] : GRID.concat(isStaff() ? [['Staff', [['hq', 'Manager HQ', 'rocket', 'b'], ['mrewards', 'Rewards', 'gift', 'g'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users', 'b'], ['scout', 'Scout', 'target', 'o'], ['pipeline', 'Pipeline', 'link', 'p'], ['scripts', 'DM scripts', 'chat', 'v'], ['admin', isAdmin() ? 'Admin' : 'Review', 'shield', 'gr']]]] : []);
   $('view').innerHTML = `<div class="fade">
     <div class="hero" style="text-align:center">
       <div style="display:flex;justify-content:center;margin-bottom:12px">${ringAv(S.me.tiktok_handle, 84, sup ? 'pink' : tier && tier.rank >= 3 ? 'gold' : '')}</div>

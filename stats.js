@@ -39,7 +39,7 @@ P.performance = async () => {
     <div class="card">
       <div class="chead"><div><h3>Best days to go LIVE</h3><div class="lbl">Average diamonds by weekday · last 2 months</div></div>${ico('fire', 'o')}</div>
       ${enough ? `<div class="annbar" style="cursor:default;border-color:rgba(245,196,81,.35);background:linear-gradient(90deg,rgba(245,196,81,.14),rgba(245,196,81,.03))">${ico('trophy', 'g')}<div><div class="cap" style="color:var(--gold2)">Your best day</div><div class="t">${names[best]} · ${short(Math.round(amax))} on average</div></div></div>
-      <div class="heat">${order.map(i => { const r = amax ? avg[i] / amax : 0; return `<div class="${r >= .99 ? 'l3' : r >= .6 ? 'l2' : r > 0 ? 'l1' : ''}">${names[i]}<br><span style="font-weight:600;font-size:10.5px;opacity:.85">${avg[i] ? short(Math.round(avg[i])) : '–'}</span></div>`; }).join('')}</div>` : empty('chart', 'Building your pattern', 'This fills in after a week of daily data from Backstage.')}
+      <div class="heat">${order.map(i => { const r = amax ? avg[i] / amax : 0; return `<div class="${r >= .99 ? 'l3' : r >= .6 ? 'l2' : r > 0 ? 'l1' : ''}">${names[i]}<br><span style="font-weight:600;font-size:10.5px;opacity:.85">${avg[i] ? short(Math.round(avg[i])) : '–'}</span></div>`; }).join('')}</div>` : empty('chart', 'Building your pattern', 'This fills in after about a week of streaming.')}
     </div>
     ${ui.goalsCard(c, { title: 'Activeness this month' })}
     <div class="card"><div class="chead"><div><h3>Month by month</h3><div class="lbl">Your last six months, newest first</div></div></div>

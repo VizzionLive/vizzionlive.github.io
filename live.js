@@ -393,7 +393,7 @@ P.board = async (arg) => {
   const me = rows.find(r => r.handle === meH);
   const top = rows.slice(0, 3), rest = rows.slice(3, lbAll ? rows.length : 50);
   const periodLbl = { today: 'today', week: 'this week', month: 'this month', last: 'last month' }[lbMode];
-  const pcol = (r, place) => !r ? '<div></div>' : `<div class="pcol p${place}${isStaff() ? ' click' : ''}" data-h="${esc(r.handle)}">${place === 1 ? `<span class="crown">${I.crown}</span>` : ''}<span class="av-ring ${place === 1 ? 'gold' : ''}">${ui.liveAv(r.handle, place === 1 ? 62 : 48)}</span>
+  const pcol = (r, place) => !r ? '<div></div>' : `<div class="pcol p${place} click" data-h="${esc(r.handle)}">${place === 1 ? `<span class="crown">${I.crown}</span>` : ''}<span class="av-ring ${place === 1 ? 'gold' : ''}">${ui.liveAv(r.handle, place === 1 ? 62 : 48)}</span>
       <div class="h">@${esc(r.handle)}</div><div style="margin-top:4px">${tierTag(r.tier, true)}</div><div class="n">${icon}${bigVal(r)}</div>${mv(r)}<div class="ped"><b>${place}</b></div></div>`;
   $('view').innerHTML = `<div class="fade">
     <div class="bigseg ${H ? 'hours' : ''}">${[['d', 'Diamonds', 'dia'], ['h', 'LIVE hours', 'clock']].map(([k, l, ic]) => `<button data-k="${k}" class="${k === lbMetric ? 'on' : ''}">${I[ic]}${l}</button>`).join('')}</div>
@@ -402,7 +402,7 @@ P.board = async (arg) => {
     <div class="lbl mb" style="margin-left:4px">${H ? `<b style="color:var(--ink)">${fmt(Math.round(total / 60))} hours</b> LIVE ${periodLbl}` : `<b style="color:var(--ink)">${fmt(total)}</b> diamonds ${periodLbl}`} · ${count} creator${count === 1 ? '' : 's'}${lbMode !== 'last' ? ' · updates every 2 min' : ''}</div>
     ${me ? `<div class="card row between" style="border-color:${H ? 'rgba(74,222,155,.45)' : 'rgba(61,139,255,.4)'}"><div class="row" style="gap:12px">${ringAv(meH, 42)}<div><div class="lbl">Your place ${periodLbl}</div><div style="font:700 20px var(--hd)">#${me.rk} <span class="lbl" style="font:500 13px Inter">of ${count}</span> ${mv(me)}</div></div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
     ${top.length ? `<div class="pod3 ${H ? 'hours' : ''}">${pcol(top[1], 2)}${pcol(top[0], 1)}${pcol(top[2], 3)}</div>` : ''}
-    <div class="card tight">${rest.map(r => `<div class="li ${r.handle === meH ? 'me' : ''}${isStaff() ? ' click' : ''}" data-h="${esc(r.handle)}"><div class="row" style="gap:10px"><div class="rkc"><div class="rk">${r.rk}</div>${mv(r)}</div>${ui.liveAv(r.handle, 40)}</div>
+    <div class="card tight">${rest.map(r => `<div class="li click ${r.handle === meH ? 'me' : ''}" data-h="${esc(r.handle)}"><div class="row" style="gap:10px"><div class="rkc"><div class="rk">${r.rk}</div>${mv(r)}</div>${ui.liveAv(r.handle, 40)}</div>
       <div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${sub(r)}</span></div></div><div class="num lbv ${H ? 'hours' : ''}">${icon}${val(r)}</div></div>`).join('') || (top.length ? '' : empty(H ? 'clock' : 'trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today yet.' : 'No stats for this period.'))}</div>
     ${!lbAll && rows.length > 50 ? `<button class="btn block" id="lbMore">Show all ${rows.length} creators</button>` : ''}
   </div>`;
@@ -410,7 +410,7 @@ P.board = async (arg) => {
   v.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { lbMode = b.dataset.m; P.board(); });
   v.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { lbMetric = b.dataset.k; P.board(); });
   v.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { lbTier = b.dataset.t; P.board(); });
-  if (isStaff()) v.querySelectorAll('[data-h]').forEach(b => b.onclick = () => go('creator/' + b.dataset.h));
+  v.querySelectorAll('[data-h]').forEach(b => b.onclick = () => go('profile/' + b.dataset.h));
   const m = $('lbMore'); if (m) m.onclick = () => { lbAll = true; P.board(); };
 };
 
