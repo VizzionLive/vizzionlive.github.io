@@ -329,6 +329,74 @@ wrap('home', async (_, r) => {
   tiles.parentNode.insertBefore(box, tiles.nextSibling);
 });
 
+
+/* ---------- Leaderboard: diamonds or LIVE hours, with podium and rank moves ---------- */
+let lbMode = 'month', lbMetric = 'd', lbTier = 'All', lbAll = false;
+P.board = async (arg) => {
+  if (arg === 'hours') lbMetric = 'h'; else if (arg === 'diamonds') lbMetric = 'd';
+  const { monthKey, today, tierOf, tierTag } = Vz;
+  const td = today(), ymd = d => Vz.dayStr(d);
+  const yday = ymd(new Date(new Date(td + 'T12:00:00').getTime() - 86400000));
+  const dow = (new Date(td + 'T12:00:00').getDay() + 6) % 7, mon = ymd(new Date(new Date(td + 'T12:00:00').getTime() - dow * 86400000));
+  const tierMonth = monthKey(lbMode === 'last' ? -2 : -1);
+  const [cur, daily, tm] = await Promise.all([
+    lbMode === 'today' || lbMode === 'week' ? Promise.resolve({ data: null }) : sb.from('stats_month').select('handle,diamonds,live_minutes,valid_days').eq('month', monthKey(lbMode === 'last' ? -1 : 0)).limit(2000),
+    lbMode === 'last' ? Promise.resolve({ data: [] }) : sb.from('stats_daily').select('handle,day,diamonds,live_minutes').gte('day', lbMode === 'week' ? (mon < yday ? mon : yday) : yday).limit(5000),
+    sb.from('stats_month').select('handle,diamonds,live_minutes,valid_days').eq('month', tierMonth).limit(2000)]);
+  const tierBy = Object.fromEntries((tm.data || []).map(r => [r.handle, tierOf(r).name]));
+  const D = daily.data || [];
+  const todayBy = Object.fromEntries(D.filter(r => r.day === td).map(r => [r.handle, r]));
+  let rows = [], prev = {};
+  if (lbMode === 'today') {
+    rows = D.filter(r => r.day === td).map(r => ({ handle: r.handle, diamonds: r.diamonds, live_minutes: r.live_minutes }));
+    for (const r of D.filter(r => r.day === yday)) prev[r.handle] = { diamonds: r.diamonds, live_minutes: r.live_minutes };
+  } else if (lbMode === 'week') {
+    const acc = {};
+    for (const r of D.filter(r => r.day >= mon)) { const a = acc[r.handle] = acc[r.handle] || { handle: r.handle, diamonds: 0, live_minutes: 0 }; a.diamonds += r.diamonds || 0; a.live_minutes += r.live_minutes || 0; }
+    rows = Object.values(acc);
+    for (const r of rows) { const t = todayBy[r.handle] || { diamonds: 0, live_minutes: 0 }; prev[r.handle] = { diamonds: r.diamonds - t.diamonds, live_minutes: r.live_minutes - t.live_minutes }; }
+  } else {
+    rows = (cur.data || []).map(r => ({ ...r }));
+    if (lbMode === 'month') for (const r of rows) { const t = todayBy[r.handle] || { diamonds: 0, live_minutes: 0 }; prev[r.handle] = { diamonds: r.diamonds - t.diamonds, live_minutes: r.live_minutes - t.live_minutes }; }
+  }
+  const key = lbMetric === 'd' ? 'diamonds' : 'live_minutes';
+  rows = rows.filter(r => r[key] > 0).map(r => ({ ...r, tier: tierBy[r.handle] || 'Bronze' })).sort((a, b) => b[key] - a[key] || b.diamonds - a.diamonds);
+  rows.forEach((r, i) => r.rk = i + 1);
+  const pr = Object.entries(prev).filter(([, v]) => v[key] > 0).sort((a, b) => b[1][key] - a[1][key]);
+  const prevRank = Object.fromEntries(pr.map(([h], i) => [h, i + 1]));
+  const total = rows.reduce((a, r) => a + r[key], 0), count = rows.length;
+  if (lbTier !== 'All') rows = rows.filter(r => r.tier === lbTier);
+  const H = lbMetric === 'h';
+  const val = r => H ? hrs(r.live_minutes) : short(r.diamonds);
+  const bigVal = r => H ? (r.live_minutes >= 600 ? Math.round(r.live_minutes / 60) + 'h' : hrs(r.live_minutes)) : short(r.diamonds);
+  const sub = r => H ? short(r.diamonds) + ' diamonds' : hrs(r.live_minutes) + ' LIVE';
+  const icon = H ? I.clock : I.dia;
+  const mv = r => { if (lbMode === 'last') return ''; const p = prevRank[r.handle]; if (!p) return '<span class="mv new">NEW</span>'; const d = p - r.rk; return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv down">▼${-d}</span>` : '<span class="mv same">–</span>'; };
+  const meH = String(S.preview || S.me.tiktok_handle).toLowerCase();
+  const me = rows.find(r => r.handle === meH);
+  const top = rows.slice(0, 3), rest = rows.slice(3, lbAll ? rows.length : 50);
+  const periodLbl = { today: 'today', week: 'this week', month: 'this month', last: 'last month' }[lbMode];
+  const pcol = (r, place) => !r ? '<div></div>' : `<div class="pcol p${place}${isStaff() ? ' click' : ''}" data-h="${esc(r.handle)}">${place === 1 ? `<span class="crown">${I.crown}</span>` : ''}<span class="av-ring ${place === 1 ? 'gold' : ''}">${ui.liveAv(r.handle, place === 1 ? 62 : 48)}</span>
+      <div class="h">@${esc(r.handle)}</div><div style="margin-top:4px">${tierTag(r.tier, true)}</div><div class="n">${icon}${bigVal(r)}</div>${mv(r)}<div class="ped"><b>${place}</b></div></div>`;
+  $('view').innerHTML = `<div class="fade">
+    <div class="bigseg ${H ? 'hours' : ''}">${[['d', 'Diamonds', 'dia'], ['h', 'LIVE hours', 'clock']].map(([k, l, ic]) => `<button data-k="${k}" class="${k === lbMetric ? 'on' : ''}">${I[ic]}${l}</button>`).join('')}</div>
+    <div class="seg full mb">${[['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']].map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="chips mb">${['All', ...S.tiers.map(t => t.name)].map(t => `<button data-t="${t}" class="${t === lbTier ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="lbl mb" style="margin-left:4px">${H ? `<b style="color:var(--ink)">${fmt(Math.round(total / 60))} hours</b> LIVE ${periodLbl}` : `<b style="color:var(--ink)">${fmt(total)}</b> diamonds ${periodLbl}`} · ${count} creator${count === 1 ? '' : 's'}${lbMode !== 'last' ? ' · updates every 2 min' : ''}</div>
+    ${me ? `<div class="card row between" style="border-color:${H ? 'rgba(74,222,155,.45)' : 'rgba(61,139,255,.4)'}"><div class="row" style="gap:12px">${ringAv(meH, 42)}<div><div class="lbl">Your place ${periodLbl}</div><div style="font:700 20px var(--hd)">#${me.rk} <span class="lbl" style="font:500 13px Inter">of ${count}</span> ${mv(me)}</div></div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
+    ${top.length ? `<div class="pod3 ${H ? 'hours' : ''}">${pcol(top[1], 2)}${pcol(top[0], 1)}${pcol(top[2], 3)}</div>` : ''}
+    <div class="card tight">${rest.map(r => `<div class="li ${r.handle === meH ? 'me' : ''}${isStaff() ? ' click' : ''}" data-h="${esc(r.handle)}"><div class="row" style="gap:10px"><div class="rkc"><div class="rk">${r.rk}</div>${mv(r)}</div>${ui.liveAv(r.handle, 40)}</div>
+      <div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${sub(r)}</span></div></div><div class="num lbv ${H ? 'hours' : ''}">${icon}${val(r)}</div></div>`).join('') || (top.length ? '' : empty(H ? 'clock' : 'trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today yet.' : 'No stats for this period.'))}</div>
+    ${!lbAll && rows.length > 50 ? `<button class="btn block" id="lbMore">Show all ${rows.length} creators</button>` : ''}
+  </div>`;
+  const v = $('view');
+  v.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { lbMode = b.dataset.m; P.board(); });
+  v.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { lbMetric = b.dataset.k; P.board(); });
+  v.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { lbTier = b.dataset.t; P.board(); });
+  if (isStaff()) v.querySelectorAll('[data-h]').forEach(b => b.onclick = () => go('creator/' + b.dataset.h));
+  const m = $('lbMore'); if (m) m.onclick = () => { lbAll = true; P.board(); };
+};
+
 /* keep numbers fresh: quietly re-draw data pages every 2 minutes while the app is open */
 const AUTO = ['home', 'team', 'board', 'rankings', 'recaps', 'performance', 'creator', 'tasks', 'gifters'];
 setInterval(async () => {
