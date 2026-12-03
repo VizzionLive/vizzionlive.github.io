@@ -22,7 +22,7 @@ function streak(daily) {
 }
 
 P.home = async () => {
-  const [s, f, rw, ann] = await Promise.all([myStats(true), fest(), sb.from('rewards').select('*').eq('active', true).order('cost'), sb.from('messages').select('body,created_at,sender_id').eq('channel', 'announce').order('created_at', { ascending: false }).limit(1)]);
+  const [s, f, rw, ann, lb] = await Promise.all([myStats(true), fest(), sb.from('rewards').select('*').eq('active', true).order('cost'), sb.from('messages').select('body,created_at,sender_id').eq('channel', 'announce').order('created_at', { ascending: false }).limit(1), sb.from('stats_daily').select('handle,diamonds,live_minutes').eq('day', today()).order('diamonds', { ascending: false }).limit(3)]);
   await refreshPoints();
   const tier = tierOf(s.last), next = S.tiers.find(t => t.rank === tier.rank + 1), goal = next || tier;
   const c = s.cur || { diamonds: 0, live_minutes: 0, valid_days: 0 }, L = s.last || { diamonds: 0 };
@@ -73,7 +73,7 @@ P.home = async () => {
       <div class="chead"><h3>Vizzion Points</h3><button class="link" data-go2="rewards">Rewards ›</button></div>
       <div class="row">
         <div class="ring" style="--p:${nextRw ? Math.min(100, Math.round(S.balance / nextRw.cost * 100)) : 0}"><b>${nextRw ? Math.min(100, Math.round(S.balance / nextRw.cost * 100)) : 0}%</b></div>
-        <div><div style="font:800 24px Sora,sans-serif">${fmt(S.balance)} <span class="lbl" style="font:500 13px Inter">points</span></div>
+        <div><div style="font:800 24px Space Grotesk,sans-serif">${fmt(S.balance)} <span class="lbl" style="font:500 13px Inter">points</span></div>
         <div class="lbl">${nextRw ? (S.balance >= nextRw.cost ? `You can unlock the ${esc(nextRw.name)}` : `${fmt(nextRw.cost - S.balance)} more for the ${esc(nextRw.name)}`) : ''}</div></div>
       </div>
       <button class="btn sm mt" data-go2="tasks">${I.tasks} Earn more</button>
@@ -85,6 +85,7 @@ P.home = async () => {
       <p class="lbl mt">Your tier is set from last month and holds all month.</p>
     </div>
 
+    ${(lb.data || []).length ? `<div class="card"><div class="chead"><h3>Today's leaderboard</h3><button class="link" data-go2="board">See all ›</button></div>${lb.data.map((r, i) => `<div class="li ${r.handle === S.me.tiktok_handle ? 'me' : ''}"><div class="rk r${i + 1}">${i + 1}</div><div class="row">${avatar(r.handle, 36)}<div><div class="t">@${esc(r.handle)}</div><div class="s">${hrs(r.live_minutes)} LIVE</div></div></div><div class="num">${short(r.diamonds)}</div></div>`).join('')}</div>` : ''}
     ${a ? `<div class="card" data-go2="chat/announce" style="cursor:pointer"><div class="chead"><h3>${I.mega.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"')}Latest announcement</h3><span class="lbl">${ago(a.created_at)}</span></div><div class="small" style="white-space:pre-wrap">${esc(a.body.slice(0, 220))}${a.body.length > 220 ? '…' : ''}</div></div>` : ''}
   </div>`;
   $('view').querySelectorAll('[data-go2]').forEach(el => el.onclick = () => go(el.dataset.go2));
@@ -107,7 +108,7 @@ P.livefest = async () => {
       <h2 style="font-size:22px;margin-top:10px">${esc(f.title)}</h2>
       <div class="lbl">${esc(f.subtitle || '')}</div>
       ${fs.next ? `<div class="lbl mt">${esc(fs.next.name)} starts ${dateNice(fs.next.start)}</div>${countdown(fs.next.start)}` : fs.live ? `<div class="chip green mt">${esc(fs.live.name)} is live now</div>` : ''}
-      <div class="row between mt"><span class="small">Vizzion points available</span><b style="font-family:Sora">${fmt(totalPts)}</b></div>
+      <div class="row between mt"><span class="small">Vizzion points available</span><b style="font-family:Space Grotesk">${fmt(totalPts)}</b></div>
     </div>
     <div class="card">
       <h3 class="mb">Schedule</h3>
@@ -211,7 +212,7 @@ P.board = async () => {
   $('view').innerHTML = `<div class="fade">
     <div class="row wrap between"><div class="seg">${[['today','Today'],['month','This month'],['last','Last month']].map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="seg">${[['d','Diamonds'],['h','Hours']].map(([k, l]) => `<button data-k="${k}" class="${k === lbMetric ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    ${meIdx >= 0 ? `<div class="card row between"><div class="row">${avatar(S.me.tiktok_handle)}<div><div class="lbl">Your place</div><b style="font-family:Sora;font-size:18px">#${meIdx + 1} of ${rows.length}</b></div></div><div class="num">${val(rows[meIdx])}</div></div>` : ''}
+    ${meIdx >= 0 ? `<div class="card row between"><div class="row">${avatar(S.me.tiktok_handle)}<div><div class="lbl">Your place</div><b style="font-family:Space Grotesk;font-size:18px">#${meIdx + 1} of ${rows.length}</b></div></div><div class="num">${val(rows[meIdx])}</div></div>` : ''}
     ${top.length ? `<div class="podium">${top.map((r, i) => `<div class="pod p${i + 1}">${avatar(r.handle, i ? 40 : 50)}<div class="h">@${esc(r.handle)}</div><div class="n">${lbMetric === 'd' ? short(r.diamonds) : hrs(r.live_minutes)}</div><div class="lbl">#${i + 1}</div></div>`).join('')}</div>` : ''}
     <div class="card tight">${rows.slice(3).map((r, i) => `<div class="li ${r.handle === S.me.tiktok_handle ? 'me' : ''}"><div class="rk">${i + 4}</div><div class="row">${avatar(r.handle, 32)}<div><div class="t">@${esc(r.handle)}</div><div class="s">${lbMetric === 'd' ? hrs(r.live_minutes) + ' LIVE' : fmt(r.diamonds) + ' diamonds'}${r.valid_days != null ? ' · ' + r.valid_days + ' days' : ''}</div></div></div><div class="num">${val(r)}</div></div>`).join('') || (top.length ? '' : `<div class="empty">No one has gone LIVE ${lbMode === 'today' ? 'today' : 'yet'}.</div>`)}</div>
   </div>`;
@@ -248,9 +249,9 @@ P.rewards = async () => {
       ${next ? `<div class="prog gold mt"><i style="width:${Math.min(100, Math.round(S.balance / next.cost * 100))}%"></i></div>` : ''}
     </div>
     <h3 class="mb">Unlock gifts</h3>
-    ${rewards.map(r => { const can = S.balance >= r.cost; return `<div class="rw ${can ? 'can' : ''}"><div class="gift">${I.gift.replace('<svg','<svg style="width:24px;height:24px;color:var(--gold)"')}</div>
+    <div class="rwgrid">${rewards.map(r => { const can = S.balance >= r.cost; return `<div class="rw ${can ? 'can' : ''}"><div class="gift">${I.gift.replace('<svg','<svg style="width:24px;height:24px;color:var(--gold)"')}</div>
       <div><div style="font-weight:700">${esc(r.name)}</div><div class="lbl">${esc(r.description || '')}</div><div class="ptsTag mt">${fmt(r.cost)} pts</div></div>
-      ${can ? `<button class="btn gold sm" data-rd="${r.id}">Unlock</button>` : `<span class="lbl" style="text-align:right">Need<br>${short(r.cost - S.balance)}</span>`}</div>`; }).join('') || '<div class="card"><div class="empty">Rewards are coming soon.</div></div>'}
+      ${can ? `<button class="btn gold sm" data-rd="${r.id}">Unlock</button>` : `<span class="lbl" style="text-align:right">Need<br>${short(r.cost - S.balance)}</span>`}</div>`; }).join('') || '<div class="card"><div class="empty">Rewards are coming soon.</div></div>'}</div>
     ${(red || []).length ? `<div class="card"><h3 class="mb">Your rewards</h3>${red.map(r => `<div class="li" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${esc(r.reward_name)}</div><div class="s">${when(r.created_at)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><span class="chip ${r.status === 'sent' ? 'green' : r.status === 'cancelled' ? 'red' : 'gold'}">${r.status === 'pending' ? 'On the way' : r.status === 'sent' ? 'Sent' : 'Refunded'}</span></div>`).join('')}</div>` : ''}
     <div class="card"><div class="chead"><h3>How to earn</h3><button class="link" data-go2="tasks">Tasks ›</button></div>
       ${[['Consistency','90 LIVE hours + 22 valid days in a month','500+'],['Monthly top 25','Finish in the top 25 by diamonds','up to 5,000'],['Tasks','Complete tasks from your manager','varies'],['LIVE Fest','Advance through Fest rounds','up to 15,200'],['Battles','Win a wager battle','the wager']].map(([a, b, c]) => `<div class="li" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${a}</div><div class="s">${b}</div></div><span class="ptsTag">${c}</span></div>`).join('')}</div>
@@ -303,7 +304,7 @@ P.refer = async () => {
   const link = `${location.origin}${location.pathname}?ref=${encodeURIComponent(S.me.ref_code || '')}`;
   $('view').innerHTML = `<div class="fade">
     <div class="hero"><div class="lbl" style="color:#C9D6FF">Your referral payout · ${esc(tier.name)}</div><div class="big">$${pay}</div><div class="lbl" style="color:#C9D6FF">per creator you bring in</div>
-      <div class="card mt" style="background:rgba(0,0,0,.3)"><div class="lbl">Your code</div><div class="row between"><b style="font:800 20px Sora,sans-serif;letter-spacing:.06em">${esc(S.me.ref_code || '—')}</b><button class="btn sm" id="cp">Copy link</button></div></div></div>
+      <div class="card mt" style="background:rgba(0,0,0,.3)"><div class="lbl">Your code</div><div class="row between"><b style="font:800 20px Space Grotesk,sans-serif;letter-spacing:.06em">${esc(S.me.ref_code || '—')}</b><button class="btn sm" id="cp">Copy link</button></div></div></div>
     <div class="g2 mb"><div class="tile"><div class="lbl">Referred</div><div class="v">${(refs || []).length}</div></div><div class="tile"><div class="lbl">Approved</div><div class="v">${(refs || []).filter(r => r.status === 'approved').length}</div></div></div>
     <div class="card"><h3 class="mb">How you're paid</h3>
       <div class="g2 mb">${[['Silver',25],['Gold',50],['Platinum',75],['Elite',100]].map(([n, v]) => `<div class="tile"><div class="mb">${tierTag(n)}</div><div class="v">$${v}</div></div>`).join('')}</div>
@@ -321,7 +322,7 @@ P.support = async () => {
   const [{ data: reqs }, ppl] = await Promise.all([sb.from('support_requests').select('*').eq('user_id', S.me.id).order('created_at', { ascending: false }), Vz.people()]);
   const mgr = Object.values(ppl).find(p => p.role === 'manager' && p.manager_group && p.manager_group === S.me.manager_group) || Object.values(ppl).find(p => p.role === 'admin');
   $('view').innerHTML = `<div class="fade">
-    ${mgr ? `<div class="hero row between"><div class="row">${avatar(mgr.tiktok_handle, 46)}<div><div class="lbl" style="color:#C9D6FF">Your ${mgr.role === 'manager' ? 'manager' : 'team'}</div><b style="font-family:Sora;font-size:17px">${esc(mgr.display_name || '@' + mgr.tiktok_handle)}</b></div></div><button class="btn primary sm" id="dmMgr">${I.chat} Message</button></div>` : ''}
+    ${mgr ? `<div class="hero row between"><div class="row">${avatar(mgr.tiktok_handle, 46)}<div><div class="lbl" style="color:#C9D6FF">Your ${mgr.role === 'manager' ? 'manager' : 'team'}</div><b style="font-family:Space Grotesk;font-size:17px">${esc(mgr.display_name || '@' + mgr.tiktok_handle)}</b></div></div><button class="btn primary sm" id="dmMgr">${I.chat} Message</button></div>` : ''}
     <h3 class="mb">Raise a request</h3>
     <div class="g2 mb">${KINDS.map(([k, t, d, ic, c]) => `<button class="tile" data-k="${k}" style="text-align:left;cursor:pointer;color:var(--ink)"><div class="ico ${c}">${ic}</div><div style="font-weight:700">${t}</div><div class="lbl">${d}</div></button>`).join('')}</div>
     <div class="card"><h3 class="mb">Your requests</h3>${(reqs || []).map(r => `<div class="li" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${esc((KINDS.find(k => k[0] === r.kind) || [, r.kind])[1])}</div><div class="s" style="white-space:pre-wrap">${esc(r.body.slice(0, 160))}</div>${r.reply ? `<div class="small mt" style="white-space:pre-wrap;color:var(--sky)">Reply: ${esc(r.reply)}</div>` : ''}</div><span class="chip ${r.status === 'answered' ? 'green' : r.status === 'closed' ? '' : 'gold'}">${r.status}</span></div>`).join('') || '<div class="empty">Requests you send show up here with their status.</div>'}</div>
@@ -355,7 +356,7 @@ P.account = async () => {
 P.more = async () => {
   const items = [['livefest','LIVE Fest',I.fest,'p'],['rewards','Rewards',I.gift,'g'],['board','Leaderboard',I.trophy,'b'],['tournaments','Tournaments',I.cup,'v'],['tiers','Tiers',I.star,'o'],['refer','Refer & Earn',I.link,'gr'],['support','Support',I.help,'b'],['account','Account',I.user,'v']];
   if (isStaff()) items.unshift(['admin', Vz.isAdmin() ? 'Admin' : 'My creators', I.shield, 'gr']);
-  $('view').innerHTML = `<div class="fade"><div class="card row">${avatar(S.me.tiktok_handle, 48)}<div><b style="font-family:Sora;font-size:17px">@${esc(S.me.tiktok_handle)}</b><div class="lbl">${fmt(S.balance)} points</div></div></div>
+  $('view').innerHTML = `<div class="fade"><div class="card row">${avatar(S.me.tiktok_handle, 48)}<div><b style="font-family:Space Grotesk;font-size:17px">@${esc(S.me.tiktok_handle)}</b><div class="lbl">${fmt(S.balance)} points</div></div></div>
     <div class="menu">${items.map(([k, l, ic, c]) => `<button data-go2="${k}"><span class="ico ${c}">${ic}</span>${l}</button>`).join('')}</div></div>`;
   $('view').querySelectorAll('[data-go2]').forEach(el => el.onclick = () => go(el.dataset.go2));
 };
