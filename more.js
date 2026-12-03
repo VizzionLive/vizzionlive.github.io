@@ -6,7 +6,7 @@ const P = Vz.pages;
 const GRID = [
   ['Overview', [['livefest', 'LIVE Fest', 'fest', 'p'], ['tasks', 'Tasks', 'tasks', 'gr'], ['announcements', 'News', 'mega', 'b']]],
   ['Fans and chat', [['supporters', 'Supporters', 'heart', 'p'], ['messages', 'Messages', 'chat', 'b'], ['chat/global', 'Global Chat', 'users', 'v']]],
-  ['Performance', [['performance', 'Performance', 'chart', 'b'], ['board', 'Leaderboard', 'trophy', 'g'], ['tiers', 'Tiers', 'star', 'o']]],
+  ['Performance', [['performance', 'Performance', 'chart', 'b'], ['rankings', 'Daily Rankings', 'crown', 'g'], ['board', 'Leaderboard', 'trophy', 'o'], ['tiers', 'Tiers', 'star', 'v']]],
   ['Compete', [['battles', 'Battles', 'battle', 'o'], ['tournaments', 'Tournaments', 'cup', 'g'], ['achievements', 'Badges', 'medal', 'v']]],
   ['Rewards', [['rewards', 'Rewards', 'gift', 'g'], ['refer', 'Refer & Earn', 'link', 'gr'], ['guides', 'LIVE Guides', 'book', 't']]],
   ['Help', [['support', 'Support', 'help', 'b'], ['account', 'Account', 'gear', 'v']]]
@@ -15,7 +15,7 @@ P.you = P.more = async () => {
   const sup = isSupporter();
   const s = sup ? null : await myStats();
   const tier = s ? tierOf(s.last) : null;
-  const grid = sup ? [['Fan club', [['fan', 'Home', 'home', 'p'], ['fanchat', 'Fan chat', 'chat', 'b'], ['account', 'Account', 'gear', 'v']]]] : GRID.concat(isStaff() ? [['Staff', [['admin', isAdmin() ? 'Admin' : 'My creators', 'shield', 'gr']]]] : []);
+  const grid = sup ? [['Fan club', [['fan', 'Home', 'home', 'p'], ['fanchat', 'Fan chat', 'chat', 'b'], ['account', 'Account', 'gear', 'v']]]] : GRID.concat(isStaff() ? [['Staff', [['team', isAdmin() ? 'All creators' : 'My creators', 'users', 'b'], ['admin', isAdmin() ? 'Admin' : 'Review', 'shield', 'gr']]]] : []);
   $('view').innerHTML = `<div class="fade">
     <div class="hero" style="text-align:center">
       <div style="display:flex;justify-content:center;margin-bottom:12px">${ringAv(S.me.tiktok_handle, 84, sup ? 'pink' : tier && tier.rank >= 3 ? 'gold' : '')}</div>
@@ -118,7 +118,7 @@ P.refer = async () => {
 const KINDS = [['general', 'General support', 'Payouts, tiers, the app.', 'chat', 'b'], ['ban', 'Ban appeal', 'Banned or restricted? Send your appeal.', 'shield', 'r'], ['traffic', 'Traffic support', 'Ask the team to back an upcoming LIVE.', 'bolt', 'o'], ['battle', 'Battle dispute', 'Report a result that looks wrong.', 'battle', 'v'], ['invoice', 'Send an invoice', 'Billing Vizzion for work or events.', 'cal', 'gr']];
 P.support = async () => {
   const [{ data: reqs }, ppl] = await Promise.all([sb.from('support_requests').select('*').eq('user_id', S.me.id).order('created_at', { ascending: false }), people()]);
-  const mgr = Object.values(ppl).find(p => p.role === 'manager' && p.manager_group && p.manager_group === S.me.manager_group) || Object.values(ppl).find(p => p.role === 'admin' && p.id !== S.me.id);
+  const mgr = (Vz.ui.myManager && Vz.ui.myManager(ppl)) || Object.values(ppl).find(p => p.role === 'admin' && p.id !== S.me.id);
   $('view').innerHTML = `<div class="fade">
     ${mgr ? `<div class="hero"><div class="row between"><div class="row" style="gap:12px">${ringAv(mgr.tiktok_handle, 52)}<div><div class="cap" style="color:#B3C5EE">Your ${mgr.role === 'manager' ? 'manager' : 'team'}</div><div style="font:700 18px var(--hd)">${esc(mgr.display_name || '@' + mgr.tiktok_handle)}</div><div class="lbl">Usually replies the same day</div></div></div></div><button class="btn primary block mt" id="dmMgr">${I.chat} Message ${esc((mgr.display_name || mgr.tiktok_handle).split(' ')[0])}</button></div>` : ''}
     ${sh('Raise a request', 'Pick what it is about')}

@@ -60,6 +60,36 @@ T.trip = async function trip() {
   };
 };
 
+/* ---------- managers ---------- */
+T.managers = async function managers() {
+  const [{ data: staff }, { data: ro }, { data: team }] = await Promise.all([sb.rpc('staff_profiles'), sb.from('roster').select('handle,group_name').eq('in_backstage', true), sb.rpc('team_overview')]);
+  const all = staff || [], mgrs = all.filter(p => p.role === 'manager'), members = all.filter(p => p.role === 'creator' && p.status === 'approved');
+  const groups = [...new Set((ro || []).map(r => r.group_name).filter(Boolean))].sort();
+  const cnt = m => (team || []).filter(r => r.manager_id === m.id || (m.manager_group && r.group_name === m.manager_group)).length;
+  const dia = m => (team || []).filter(r => r.manager_id === m.id || (m.manager_group && r.group_name === m.manager_group)).reduce((a, r) => a + Number(r.cur_diamonds || 0), 0);
+  const unowned = groups.filter(g => !mgrs.some(m => m.manager_group === g));
+  A().innerHTML = `<div class="card"><div class="chead"><div><h3>Creator managers</h3><div class="lbl">Each manager owns a Backstage group. New creators in that group, or who sign up with the manager's link, land on their team automatically.</div></div>${Vz.ico('users', 'b')}</div>
+    ${mgrs.map(m => `<div class="li">${Vz.avatar(m.tiktok_handle, 42)}<div><div class="t">${esc(m.display_name || '@' + m.tiktok_handle)}</div><div class="s">${m.manager_group ? 'Group: ' + esc(m.manager_group) : 'No group yet'} · ${cnt(m)} creators · ${short(dia(m))} this month</div></div><button class="btn xs" data-em="${m.id}">Edit</button></div>`).join('') || empty('users', 'No managers yet', 'Make someone a manager below.')}
+    <button class="btn primary block mt" id="mAdd">${I.plus} Make someone a manager</button></div>
+    ${unowned.length ? `<div class="card"><h3 class="mb">Backstage groups with no manager</h3><div class="row wrap" style="gap:6px">${unowned.map(g => `<span class="chip">${esc(g)} · ${(ro || []).filter(r => r.group_name === g).length}</span>`).join('')}</div><p class="lbl" style="margin:10px 0 0">Assign a manager to one of these groups and they get every creator in it.</p></div>` : ''}`;
+  const edit = (m) => sheet(`<h3>${m ? 'Edit manager' : 'Make someone a manager'}</h3>
+    ${m ? `<div class="li">${Vz.avatar(m.tiktok_handle, 40)}<div class="t">@${esc(m.tiktok_handle)}</div><span></span></div>` : `<label class="fld mt"><span>Person (must have an app account)</span><select id="mP">${all.filter(p => p.status === 'approved' && p.role !== 'manager').map(p => `<option value="${p.id}">@${esc(p.tiktok_handle)}${p.display_name ? ' · ' + esc(p.display_name) : ''}</option>`).join('')}</select></label>`}
+    <label class="fld"><span>Backstage group they own</span><select id="mG"><option value="">No group</option>${groups.map(g => `<option ${m && m.manager_group === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><small>Creators in this group join their team and they see their stats.</small></label>
+    <button class="btn primary block" id="mSave">Save</button>${m ? '<button class="btn no block mt" id="mDemote">Remove manager role</button>' : ''}`, (el, close) => {
+    el.querySelector('#mSave').onclick = async () => {
+      const id = m ? m.id : el.querySelector('#mP').value, g = el.querySelector('#mG').value || null;
+      if (!id) return toast('Pick someone');
+      const { error } = await sb.rpc('set_member', { p_id: id, p_status: null, p_role: 'manager', p_group: g });
+      if (error) return err(error);
+      if (g) { const { data: crs } = await sb.rpc('staff_profiles'); for (const c of (crs || []).filter(x => x.role === 'creator' && x.manager_group === g && !x.manager_id)) await sb.rpc('set_manager', { p_creator: c.id, p_manager: id }); }
+      close(); toast('Saved'); Vz.people(true); managers();
+    };
+    const d = el.querySelector('#mDemote'); if (d) d.onclick = async () => { const { error } = await sb.rpc('set_member', { p_id: m.id, p_status: null, p_role: 'creator', p_group: null }); if (error) return err(error); close(); toast('Manager role removed'); managers(); };
+  });
+  $('mAdd').onclick = () => edit(null);
+  A().querySelectorAll('[data-em]').forEach(b => b.onclick = () => edit(mgrs.find(m => m.id === b.dataset.em)));
+};
+
 /* ---------- badges ---------- */
 T.badges = async function badges() {
   const { data } = await sb.from('badges').select('*').order('sort');

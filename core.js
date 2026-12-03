@@ -281,18 +281,18 @@ async function openNotifs() {
 
 /* ---------- nav + routing ---------- */
 const NAV = [
-  ['Overview', [['home', 'Home', 'home'], ['livefest', 'LIVE Fest', 'fest', 'new'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'Announcements', 'mega']]],
+  ['Overview', [['home', 'Home', 'home'], ['livefest', 'LIVE Fest', 'fest'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'Announcements', 'mega']]],
   ['Supporters', [['supporters', 'Supporters', 'heart']]],
   ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['chat/global', 'Global Chat', 'users']]],
-  ['Performance', [['performance', 'Performance', 'chart'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
+  ['Performance', [['performance', 'Performance', 'chart'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
   ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup']]],
   ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
   ['Help', [['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
 ];
 const FAN_NAV = [['Fan club', [['fan', 'Home', 'home'], ['fanchat', 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
-const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
+const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
 const ROOTS = ['home', 'messages', 'tasks', 'battles', 'you', 'fan', 'fanchat'];
-function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['admin', isAdmin() ? 'Admin' : 'My creators', 'shield']]]); return n; }
+function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
 function buildNav() {
   const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['battles', 'Battles', 'battle'], ['you', 'You', 'me']];
   $('tabs').innerHTML = tabs.map(([k, l, ic, b]) => `<button data-go="${k}" aria-label="${l}">${ic === 'me' ? avatar(S.me.tiktok_handle, 24) : I[ic]}<span>${l}</span>${b ? '<i class="dot hide" data-badge="messages"></i>' : ''}</button>`).join('');

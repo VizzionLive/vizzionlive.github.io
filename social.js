@@ -87,11 +87,12 @@ P.supporters = async () => {
     sb.from('profiles').select('id,tiktok_handle,display_name,created_at,avatar_url').eq('supporting', S.me.id).order('created_at', { ascending: false }),
     sb.from('messages').select('*').eq('channel', ch).eq('kind', 'ping').order('created_at', { ascending: false }).limit(20),
     sb.from('messages').select('id', { count: 'exact', head: true }).eq('channel', ch).gte('created_at', weekAgo)]);
+  const [{ data: fset }, { data: myB }, ppl] = await Promise.all([sb.from('fan_settings').select('*').eq('creator_id', S.me.id).maybeSingle(), sb.from('battles').select('*').or(`host_id.eq.${S.me.id},opponent_id.eq.${S.me.id}`).in('status', ['open', 'matched']).order('scheduled_at', { ascending: true, nullsFirst: false }), people()]);
   const list = sups || [], newWeek = list.filter(s => s.created_at >= weekAgo).length;
   const today0 = etDayStart(), pingsToday = (pings || []).filter(p => p.created_at >= today0).length, left = Math.max(0, 3 - pingsToday);
   list.forEach(p => { if (p.avatar_url) S.avatars[p.tiktok_handle] = p.avatar_url; });
   const code = S.me.ref_code || '', link = location.origin + location.pathname + '?gifter=' + encodeURIComponent(code);
-  const tabs = `<div class="seg full mb">${[['overview', 'Overview'], ['list', 'Supporters · ' + list.length], ['pings', 'LIVE alerts']].map(([k, l]) => `<button data-st="${k}" class="${k === supTab ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg full mb">${[['overview', 'Overview'], ['list', 'Fans · ' + list.length], ['pings', 'Alerts'], ['battles', 'Battles'], ['settings', 'Settings']].map(([k, l]) => `<button data-st="${k}" class="${k === supTab ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (supTab === 'overview') body = `
     <div class="hero violet">
@@ -114,6 +115,13 @@ P.supporters = async () => {
     </div>
     <button class="btn block" data-go2="fanchat">${I.chat} Open fan chat</button>`;
   else if (supTab === 'list') body = `<div class="card tight">${list.map(p => `<div class="li">${avatar(p.tiktok_handle, 42)}<div><div class="t">@${esc(p.tiktok_handle)}</div><div class="s">${esc(p.display_name || '')} · joined ${ago(p.created_at)}</div></div><a class="btn xs" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok_handle)}" target="_blank" rel="noopener">TikTok ${I.ext}</a></div>`).join('') || empty('heart', 'No supporters yet', 'Share your link to get your first one.')}</div>`;
+  else if (supTab === 'battles') body = `<div class="card"><div class="chead"><div><h3>Battles your fans can see</h3><div class="lbl">Your upcoming battles show on your supporters' home so they can show up and back you</div></div>${ico('battle', 'o')}</div>
+      ${(myB || []).map(b => { const opp = b.host_id === S.me.id ? b.opponent_id : b.host_id; const o = opp && ppl[opp]; return `<div class="li li2"><div><div class="t">${o ? 'vs @' + esc(o.tiktok_handle) : 'Open battle · looking for an opponent'}</div><div class="s">${b.scheduled_at ? when(b.scheduled_at) : 'Time TBC'} · ${esc(b.format)}${b.wager ? ' · ' + fmt(b.wager) + ' pt wager' : ''}</div></div><span class="chip ${b.status === 'matched' ? 'blue' : ''}">${b.status === 'matched' ? 'Matched' : 'Open'}</span></div>`; }).join('') || empty('battle', 'No battles lined up', 'Post a battle and it shows up here for your fans.')}
+      <button class="btn block mt" data-go2="battles">${I.battle} Go to Battles</button></div>`;
+  else if (supTab === 'settings') body = `<div class="card"><div class="chead"><div><h3>Fan club settings</h3><div class="lbl">What your supporters see on their home</div></div>${ico('gear', 'v')}</div>
+      <label class="fld"><span>Welcome message</span><textarea id="fsW" maxlength="500" placeholder="Thanks for joining my fan club! I go LIVE most nights around 9 PM ET.">${esc(fset?.welcome || '')}</textarea></label>
+      <label class="fld"><span>Pinned note</span><input id="fsP" maxlength="200" placeholder="Battle with @someone this Friday at 10 PM" value="${esc(fset?.pinned || '')}"></label>
+      <button class="btn primary block" id="fsSave">Save</button></div>`;
   else body = `<div class="card">
       <div class="chead"><div><h3>Send a LIVE alert</h3><div class="lbl">Every supporter gets a notification · ${left} of 3 left today · resets at midnight</div></div>${ico('live', 'p')}</div>
       <label class="fld"><span>Message (optional)</span><input id="pgT" maxlength="140" placeholder="I'm LIVE now. Come hang out!"></label>
@@ -129,6 +137,7 @@ P.supporters = async () => {
   const qb = $('qrBox');
   if (qb) { if (window.QRCode) new window.QRCode(qb, { text: link, width: 264, height: 264, colorDark: '#0B1022', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M }); else qb.innerHTML = '<div class="lbl" style="width:132px;color:#333">QR unavailable</div>'; }
   const qd = $('qrDl'); if (qd) qd.onclick = () => { const c = qb.querySelector('canvas'), im = qb.querySelector('img'); const url = c ? c.toDataURL('image/png') : im?.src; if (!url) return toast('QR not ready yet'); const a = document.createElement('a'); a.href = url; a.download = 'vizzion-supporters-qr.png'; document.body.appendChild(a); a.click(); a.remove(); };
+  const fs2 = $('fsSave'); if (fs2) fs2.onclick = async () => { const { error } = await sb.from('fan_settings').upsert({ creator_id: S.me.id, welcome: $('fsW').value.trim() || null, pinned: $('fsP').value.trim() || null, updated_at: new Date().toISOString() }); error ? err(error) : toast('Saved. Your fans see it now.'); };
   const pg = $('pgGo'); if (pg) pg.onclick = async () => { pg.disabled = true; const { data, error } = await sb.rpc('send_ping', { p_body: $('pgT').value.trim() }); if (error) { pg.disabled = false; return err(error); } toast(`Sent to ${data} supporter${data === 1 ? '' : 's'}`); P.supporters(); };
 };
 
@@ -137,6 +146,7 @@ P.fan = async () => {
   if (!isSupporter()) return P.supporters();
   const ppl = await people(); const cr = ppl[S.me.supporting];
   const ch = 'fans:' + S.me.supporting;
+  const [{ data: fset }, { data: fb }] = await Promise.all([sb.from('fan_settings').select('*').eq('creator_id', S.me.supporting).maybeSingle(), sb.from('battles').select('*').in('status', ['open', 'matched']).order('scheduled_at', { ascending: true, nullsFirst: false }).limit(5)]);
   const [{ data: pings }, { data: recent }] = await Promise.all([
     sb.from('messages').select('*').eq('channel', ch).eq('kind', 'ping').order('created_at', { ascending: false }).limit(5),
     sb.from('messages').select('*').eq('channel', ch).order('created_at', { ascending: false }).limit(3)]);
@@ -151,6 +161,9 @@ P.fan = async () => {
       ${cr.bio ? `<p class="small" style="color:var(--ink2);margin:10px 0 0">${esc(cr.bio)}</p>` : ''}
       <a class="btn fest block mt2" href="https://www.tiktok.com/@${encodeURIComponent(h)}/live" target="_blank" rel="noopener">${I.live} Watch on TikTok</a>
     </div>
+    ${fset?.pinned ? `<div class="annbar" style="cursor:default;border-color:rgba(255,111,207,.4);background:linear-gradient(90deg,rgba(255,111,207,.16),rgba(255,111,207,.03))">${ico('pin', 'p')}<div style="min-width:0"><div class="cap" style="color:#FF93DC">Pinned</div><div class="t" style="white-space:normal">${esc(fset.pinned)}</div></div></div>` : ''}
+    ${fset?.welcome ? `<div class="card"><div class="row" style="gap:10px;align-items:flex-start">${avatar(h, 36)}<div><div class="small" style="font-weight:700">@${esc(h)}</div><p class="small" style="margin:4px 0 0;white-space:pre-wrap;color:var(--ink2)">${esc(fset.welcome)}</p></div></div></div>` : ''}
+    ${(fb || []).length ? `<div class="card"><div class="chead"><h3>Upcoming battles</h3>${ico('battle', 'o')}</div>${fb.map(b => `<div class="li li2"><div><div class="t">${b.status === 'matched' ? 'Battle is on' : 'Looking for an opponent'}</div><div class="s">${b.scheduled_at ? when(b.scheduled_at) : 'Time TBC'} · ${esc(b.format)}</div></div><span class="chip ${b.status === 'matched' ? 'blue' : ''}">${b.status === 'matched' ? 'Matched' : 'Open'}</span></div>`).join('')}<p class="lbl" style="margin:8px 0 0">Show up and back @${esc(h)} when it starts.</p></div>` : ''}
     <div class="card"><div class="chead"><h3>LIVE alerts</h3>${ico('live', 'p')}</div>
       ${(pings || []).map(p => `<div class="li li2"><div><div class="t">${esc(p.body)}</div><div class="s">${when(p.created_at)}</div></div><span class="chip violet">${ago(p.created_at)}</span></div>`).join('') || empty('live', 'No alerts yet', "You'll get a notification here when @" + h + ' goes LIVE.')}
     </div>

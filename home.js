@@ -86,6 +86,7 @@ P.home = async () => {
       <div class="row" style="gap:12px">${ringAv(S.preview || S.me.tiktok_handle, 52)}<div><div class="lbl">${greet()}</div><h2 style="font-size:24px">@${esc(S.preview || S.me.tiktok_handle)}</h2></div></div>
     </div>
     <div class="row wrap mb" style="gap:6px">${S.preview ? '<span class="chip violet">Preview</span>' : ''}${tierTag(tier.name)}<span class="chip ${streak ? 'gold' : ''}">${I.fire} ${streak} day streak</span>${S.me.manager_group ? `<span class="chip">${I.users} ${esc(S.me.manager_group)}</span>` : ''}</div>
+    ${ui.managerCard ? ui.managerCard(await people()) : ''}
     ${showAnn ? `<div class="annbar" data-go2="announcements">${ico('mega', 'b')}<div style="flex:1;min-width:0"><div class="cap" style="color:#A9CCFF">${a.pinned ? 'Pinned' : 'New'} · ${ago(a.created_at)}</div><div class="t">${esc(a.title)}</div></div><span class="muted">${I.chev}</span></div>` : ''}
     ${ui.tripCard(trip, s.months)}
     <div class="hero">
@@ -119,6 +120,7 @@ P.home = async () => {
     ${(lb.data || []).length ? `<div class="card"><div class="chead"><h3>Today's leaderboard</h3><button class="link" data-go2="board">See all ${I.chev}</button></div>${lb.data.map((r, i) => `<div class="li ${r.handle === S.me.tiktok_handle ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk r${i + 1}">${i + 1}</div>${avatar(r.handle, 38)}</div><div><div class="t">@${esc(r.handle)}</div><div class="s">${hrs(r.live_minutes)} LIVE</div></div><div class="num">${short(r.diamonds)}</div></div>`).join('')}</div>` : ''}
   </div>`;
   $('view').querySelectorAll('[data-go2]').forEach(el => el.onclick = () => go(el.dataset.go2));
+  if (ui.wireManagerCard) ui.wireManagerCard($('view'), await people());
 };
 
 /* ---------- announcements ---------- */

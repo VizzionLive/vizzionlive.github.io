@@ -108,6 +108,8 @@ P.rewards = async () => {
     ${sh('Unlock gifts', 'Sent to you during your next LIVE')}
     <div class="gifts">${rewards.map(r => { const can = S.balance >= r.cost, tierOk = myRank >= (r.min_tier || 1); return `<div class="gift ${can && tierOk ? 'can' : 'locked'}"><div class="art">${giftArt(r.cost, giftLabel(r))}</div><div class="nm">${esc(r.name)}</div><div class="ct"><i class="coin sm"></i>${fmt(r.cost)}</div>${!tierOk ? `<div class="need">${I.lock.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Needs ${esc((S.tiers.find(t => t.rank === r.min_tier) || {}).name || 'a higher tier')}</div>` : can ? `<button class="btn gold sm" data-rd="${r.id}">Unlock</button>` : `<div class="need">Need ${fmt(r.cost - S.balance)} more</div>`}</div>`; }).join('') || `<div class="card" style="grid-column:1/-1">${empty('gift', 'Gifts are coming', 'Check back soon.')}</div>`}</div>
     <div id="earn">${sh('How to earn points', 'Paid straight into your balance')}</div>
+    <div class="cap" style="margin:0 6px 10px">Biggest payouts</div>
+    ${earnCard('crown', 'g', 'Daily Rankings', "Finish in the top 99 of TikTok's US Daily Ranking. Paid once a day for where you finish.", 'Up to 90,000', 'per day', cells([['Podium 1–3', '90,000'], ['4–10', '45,000'], ['11–20', '30,000'], ['21–50', '10,000'], ['51–99', '5,000']]), '<button class="btn gold sm mt" data-go2="rankings">Claim a placement</button>')}
     <div class="cap" style="margin:0 6px 10px">Paid automatically</div>
     ${earnCard('cal', 'gr', 'Consistency', 'Go LIVE for 90 hours across 22 valid days in a month.', '500+', 'monthly', cells(S.tiers.map(t => [t.name, fmt(Math.round(500 * Number(t.points_multiplier || 1))), t.name === tier.name])))}
     ${earnCard('trophy', 'g', 'Monthly leaderboard', 'Finish in the top 25 Vizzion creators by diamonds for the month.', 'Up to 5,000', 'monthly', cells([['1st', '5,000'], ['2nd–3rd', '3,000'], ['4th–10th', '1,500'], ['11th–25th', '750']]))}
@@ -174,6 +176,7 @@ P.tasks = async () => {
       <div class="task"><span class="ico g">${I.trophy}</span><div><div style="font-weight:650">Monthly leaderboard</div><div class="lbl">Top 25 by diamonds · ranks lock when ${monthName(cm)} ends</div>
         <div class="row mt" style="gap:10px"><span class="big" style="font-size:26px">${rank ? '#' + rank : '–'}</span><span class="lbl">${rank ? 'of ' + total + ' this month' : 'Go LIVE to get on the board'}${rank && rank <= 25 ? ' · <b class="up">in the money</b>' : ''}</span></div>
         <div class="pay">${cells([['1st', '5,000', rank === 1], ['2–3', '3,000', rank >= 2 && rank <= 3], ['4–10', '1,500', rank >= 4 && rank <= 10], ['11–25', '750', rank >= 11 && rank <= 25]])}</div></div><div class="ptsTag">up to +5K</div></div>
+      <div class="task" data-go2="rankings" style="cursor:pointer"><span class="ico g">${I.crown}</span><div><div style="font-weight:650">Daily Rankings</div><div class="lbl">Finish in the top 99 of TikTok's US Daily Ranking · paid once a day</div><div class="pay">${cells([['1–3', '+90K'], ['4–10', '+45K'], ['11–20', '+30K'], ['21–50', '+10K'], ['51–99', '+5K']])}</div><button class="link mt">Claim a placement ${I.chev}</button></div><div class="ptsTag">up to +90K</div></div>
       ${rising}
     </div>
     ${ui.goalsCard(c)}

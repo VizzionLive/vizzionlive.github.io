@@ -5,7 +5,7 @@ let tab = null;
 
 P.admin = async () => {
   const admin = isAdmin();
-  const tabs = admin ? [['pending','Approvals'],['members','Members'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['trip','Trip'],['badges','Badges'],['roster','Backstage']]
+  const tabs = admin ? [['pending','Approvals'],['members','Members'],['managers','Managers'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['trip','Trip'],['badges','Badges'],['roster','Backstage']]
                      : [['members','My creators'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments']];
   if (!tab || !tabs.find(t => t[0] === tab)) tab = tabs[0][0];
   const [pend, proofs, reds, sup] = await Promise.all([
@@ -65,7 +65,7 @@ async function proofsTab() {
   const ppl = await people(true);
   const [{ data: subs }, { data: tasks }] = await Promise.all([sb.from('task_submissions').select('*').order('created_at', { ascending: false }).limit(100), sb.from('tasks').select('id,title,points')]);
   const T = Object.fromEntries((tasks || []).map(t => [t.id, t]));
-  const list = (subs || []).filter(s => isAdmin() || ppl[s.user_id]?.manager_group === S.me.manager_group);
+  const list = subs || [];
   const pendingL = list.filter(s => s.status === 'pending'), rest = list.filter(s => s.status !== 'pending').slice(0, 30);
   const row = s => { let pr = {}; try { pr = JSON.parse(s.proof); } catch (e) { pr = { note: s.proof }; }
     return `<div class="li" style="grid-template-columns:auto minmax(0,1fr)">${avatar(ppl[s.user_id]?.tiktok_handle)}<div><div class="t">@${esc(ppl[s.user_id]?.tiktok_handle || '?')} · ${esc(T[s.task_id]?.title || 'Task')}</div><div class="s">${fmt(T[s.task_id]?.points)} pts · ${ago(s.created_at)}${pr.note ? ' · ' + esc(pr.note) : ''}</div>
@@ -94,7 +94,7 @@ async function rewardsTab() {
 async function supportTab() {
   const ppl = await people(true);
   const { data } = await sb.from('support_requests').select('*').order('created_at', { ascending: false }).limit(100);
-  const list = (data || []).filter(s => isAdmin() || ppl[s.user_id]?.manager_group === S.me.manager_group);
+  const list = data || [];
   A().innerHTML = `<div class="card tight">${list.map(r => `<div class="li" style="grid-template-columns:auto minmax(0,1fr)">${avatar(ppl[r.user_id]?.tiktok_handle)}<div><div class="t">@${esc(ppl[r.user_id]?.tiktok_handle || '?')} · ${esc(r.kind)} <span class="chip ${r.status === 'open' ? 'gold' : r.status === 'answered' ? 'green' : ''}">${r.status}</span></div><div class="s" style="white-space:pre-wrap">${esc(r.body)}</div>${r.reply ? `<div class="small mt" style="color:var(--sky);white-space:pre-wrap">You: ${esc(r.reply)}</div>` : ''}
     <div class="row mt" style="gap:8px"><button class="btn sm" data-rep="${r.id}">Reply</button><button class="btn ghost sm" data-dm="${r.user_id}">${I.chat} Message</button>${r.status !== 'closed' ? `<button class="btn ghost sm" data-close2="${r.id}">Close</button>` : ''}</div></div></div>`).join('') || '<div class="empty">No requests.</div>'}</div>`;
   A().querySelectorAll('[data-rep]').forEach(b => b.onclick = () => sheet(`<h3>Reply</h3><textarea class="inp ta mt" id="rp"></textarea><button class="btn primary block mt" id="rpGo">Send reply</button>`, (el, close) => el.querySelector('#rpGo').onclick = async () => { const reply = el.querySelector('#rp').value.trim(); if (!reply) return; const { error } = await sb.from('support_requests').update({ reply, status: 'answered', replied_by: S.me.id, updated_at: new Date().toISOString() }).eq('id', +b.dataset.rep); error ? err(error) : (toast('Replied'), close(), supportTab()); }));
