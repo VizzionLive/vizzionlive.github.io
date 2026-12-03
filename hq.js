@@ -117,17 +117,16 @@ function avChip(h, r) {
   if (S.live[h]) return '';
   const cat = avCat(h, r);
   if (cat && AV[cat]) return `<span class="chip ${AV[cat][1]}" style="height:22px;font-size:11px" title="${esc(AV_TIP[cat])}">${AV[cat][0]}</span>`;
-  if (avQueued.has(h)) return '<span class="chip av-wait" style="height:22px;font-size:11px">Check queued</span>';
-  return `<button class="chip" data-chk="${esc(h)}" style="height:22px;font-size:11px;cursor:pointer">${I.target} Check if free</button>`;
+  return '<span class="chip av-wait" style="height:22px;font-size:11px">Checking availability…</span>';
 }
-async function queueChecks(hs) {
-  hs = [...new Set(hs)].filter(h => h && !S.live[h] && !avCat(h)).slice(0, 200);
-  if (!hs.length) { toast('Everyone here already has a result'); return 0; }
+async function queueChecks(hs, quiet) {
+  hs = [...new Set(hs)].filter(h => h && !S.live[h] && !avCat(h) && (!quiet || !avQueued.has(h))).slice(0, 200);
+  if (!hs.length) { if (!quiet) toast('Everyone here already has a result'); return 0; }
   const { data, error } = await sb.functions.invoke('tiktools', { body: { path: 'webcast/backstage_checks/queue', method: 'POST', body: { usernames: hs } } });
-  if (error || !data || data.status >= 400) { toast('Could not send the check. Try again in a minute.'); return 0; }
+  if (error || !data || data.status >= 400) { if (!quiet) toast('Could not send the check. Try again in a minute.'); return 0; }
   hs.forEach(h => avQueued.add(h)); try { localStorage.setItem('vz_avq', JSON.stringify([...avQueued].slice(-3000))); } catch (e) {}
   ttCache.forEach((v, k) => { if (k.startsWith('webcast/backstage_checks')) ttCache.delete(k); });
-  toast(`${hs.length} creator${hs.length === 1 ? '' : 's'} sent for a Backstage check`); return hs.length;
+  if (!quiet) toast(`${hs.length} creator${hs.length === 1 ? '' : 's'} sent for a Backstage check`); return hs.length;
 }
 ui.loadAvail = loadAvail; ui.avChip = avChip; ui.queueChecks = queueChecks;
 const LEAGUES = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'B4', 'B5', 'C1', 'C2', 'C3', 'C4', 'C5', 'D1', 'D2', 'D3', 'D4', 'D5'];
@@ -181,7 +180,7 @@ P.hq = async () => {
   const H = id => ppl[id]?.tiktok_handle || '';
   const name = (S.me.display_name || S.me.tiktok_handle || '').split(' ')[0];
   const funnel = STAGES.slice(0, 5).map(([k, l]) => [l, cnt(k)]), fmax = Math.max(1, ...funnel.map(f => f[1]));
-  const mb = (board || []).filter(m => m.creators > 0 || m.recruits_month > 0).sort((a, b) => b.month_diamonds - a.month_diamonds);
+  const mb = (board || []).filter(m => m.creators > 0 || m.recruits_month > 0 || (ppl[m.manager_id] && ppl[m.manager_id].role === 'manager')).sort((a, b) => b.month_diamonds - a.month_diamonds);
   $('view').innerHTML = `<div class="fade">
     <div class="hero hq">
       <div class="row between"><span class="cap" style="color:#B3C5EE">${Vz.greet()}, ${esc(name)} · ${isAdmin() ? 'All of Vizzion' : esc(S.me.manager_group || 'Your team')}</span>${delta != null ? `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs pace</span>` : ''}</div>
@@ -193,7 +192,7 @@ P.hq = async () => {
       <button data-go6="scout">${ico('target', 'o')}<b>Scout</b><span>Find creators</span></button>
       <button data-go6="pipeline">${ico('link', 'p')}<b>Pipeline</b><span>${myPros.filter(p => !['joined', 'passed'].includes(p.stage)).length} in progress</span></button>
       <button data-go6="team">${ico('users', 'b')}<b>Creators</b><span>All ${T.length}</span></button>
-      <button id="hqMsg">${ico('mega', 'g')}<b>Message</b><span>Your team</span></button>
+      <button id="hqMsg">${ico(isAdmin() ? 'mega' : 'chat', 'g')}<b>${isAdmin() ? 'Announce' : 'Team chat'}</b><span>${isAdmin() ? 'Everyone' : 'All your creators'}</span></button>
     </div>
     <div class="g2 mb">
       <div class="tile">${ico('dia', 'b')}<div class="lbl">Today</div><div class="v">${short(todayD)}</div><div class="sub dim">since ${Vz.dayReset()} ET</div></div>
@@ -230,7 +229,7 @@ P.hq = async () => {
   v.querySelectorAll('[data-go6]').forEach(b => b.onclick = e => { e.preventDefault(); go(b.dataset.go6); });
   v.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => go('chat/' + Vz.dmChannel(b.dataset.dm)));
   $('hqLink').onclick = () => { copyText(inviteLink()); toast('Invite link copied. Creators who sign up with it land on your team.'); };
-  $('hqMsg').onclick = () => go('announcements');
+  $('hqMsg').onclick = () => go(isAdmin() ? 'announcements' : 'chat/team:' + S.me.id);
 };
 
 /* =====================================================================
@@ -285,7 +284,8 @@ P.scout = async () => {
   await loadAvail(list.map(r => r.h));
   if (scFree) list = list.filter(r => avCat(r.h, r) === 'eligible');
   let qs = null; try { qs = await tt('webcast/backstage_checks/queue', {}, 60 * 1000); } catch (e) {}
-  const unchecked = list.filter(r => !S.live[r.h] && !avCat(r.h, r) && !avQueued.has(r.h)).length;
+  queueChecks(list.map(r => r.h), true);
+  const checkedN = list.filter(r => avCat(r.h, r)).length;
   if (scQ) list = list.filter(r => r.h.includes(scQ) || String(r.nick || '').toLowerCase().includes(scQ));
   const own = id => ppl[id] ? (ppl[id].display_name || '@' + ppl[id].tiktok_handle) : 'someone';
   $('view').innerHTML = `<div class="fade">
@@ -295,8 +295,8 @@ P.scout = async () => {
     <div class="srcs">${SOURCES.map(([k, l, ic]) => `<button data-src="${k}" class="${k === scSrc ? 'on' : ''}">${I[ic]}${l}</button>`).join('')}</div>
     ${scSrc === 'league' ? `<div class="chips mb lgchips">${LEAGUES.map(l => `<button data-lg="${l}" class="${l === scLeague ? 'on' : ''} ${lgColor(l)}">${l}</button>`).join('')}</div>` : ''}
     <div class="row mb" style="gap:8px"><input class="inp" id="scQ" placeholder="Search @creator" value="${esc(scQ)}" style="flex:1"><button class="btn sm ${scLive ? 'primary' : ''}" id="scLive">${I.live} LIVE</button><button class="btn sm ${scHide ? 'primary' : ''}" id="scHide" title="Hide Vizzion creators and ones other managers claimed">${I.users} New only</button></div>
-    <div class="row mb" style="gap:8px"><button class="btn sm ${scFree ? 'primary' : ''}" id="scFree" style="flex:1">${I.check || I.star} Free to join only</button><button class="btn sm" id="scChkAll" style="flex:1" ${unchecked ? '' : 'disabled'}>${I.target} Check ${unchecked ? 'all ' + unchecked : 'done'}</button></div>
-    <div class="qbar">${I.help}<span>“Free to join” comes from TikTok Backstage's own invite check. ${qs ? `<b>${fmt(qs.pending || 0)}</b> waiting · <b>${fmt(qs.checked_total || 0)}</b> checked so far. ` : ''}Checks run when someone opens Backstage with the tik.tools extension.</span></div>
+    <div class="row mb" style="gap:8px"><button class="btn sm ${scFree ? 'primary' : ''}" id="scFree" style="flex:1">${I.check || I.star} Free to join only</button></div>
+    <div class="qbar">${I.help}<span>Availability fills in on its own from TikTok Backstage's invite check. <b>${checkedN}</b> of ${list.length} on this board checked${qs ? ` · ${fmt(qs.pending || 0)} waiting` : ''}.${isAdmin() && qs && !qs.checked_total ? ' <b>Turn on automatic checks in the tik.tools Backstage extension</b> so results start coming in.' : ''}</span></div>
     ${loadErr ? `<div class="card">${empty('help', 'Could not load this board', loadErr)}</div>` : `
     <div class="lbl mb" style="margin-left:4px">${list.length} creator${list.length === 1 ? '' : 's'}${scHide ? ' · hiding Vizzion and claimed' : ''}</div>
     <div class="card tight">${list.map(r => { const p = pm[r.h], mine = p && p.owner === S.me.id; return `<div class="li click" data-pv="${esc(r.h)}"><div class="row" style="gap:10px">${r.rank ? `<div class="rk ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>` : ''}${r.img ? `<img class="av" src="${esc(r.img)}" alt="" loading="lazy" style="width:40px;height:40px" onerror="this.style.visibility='hidden'">` : avatar(r.h, 40)}</div>
@@ -312,7 +312,6 @@ P.scout = async () => {
   $('scLive').onclick = () => { scLive = !scLive; P.scout(); };
   $('scHide').onclick = () => { scHide = !scHide; P.scout(); };
   $('scFree').onclick = () => { scFree = !scFree; P.scout(); };
-  const ca = $('scChkAll'); if (ca) ca.onclick = async () => { ca.disabled = true; if (await queueChecks(list.map(r => r.h))) P.scout(); else ca.disabled = false; };
   v.querySelectorAll('[data-chk]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (await queueChecks([b.dataset.chk])) b.outerHTML = '<span class="chip av-wait" style="height:22px;font-size:11px">Check queued</span>'; });
   const qi = $('scQ'); qi.oninput = () => { clearTimeout(qi._t); qi._t = setTimeout(() => { scQ = qi.value.trim().toLowerCase().replace(/^@/, ''); P.scout().then(() => { const n = $('scQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 300); };
   const nx = $('scNext'); if (nx) nx.onclick = () => { scPage++; P.scout(); };
@@ -324,7 +323,7 @@ async function addProspect(r, source) {
   const row = { handle: r.h, nickname: r.nick || null, avatar_url: r.img || null, source, league: r.league || null, score: r.score || null, usd_30d: r.usd || null, followers: r.followers || null, owner: S.me.id, stage: 'new' };
   const { error } = await sb.from('prospects').insert(row);
   if (error) { err(/duplicate|unique/i.test(error.message) ? { message: 'Another manager already has @' + r.h } : error); return false; }
-  toast('@' + r.h + ' added to your pipeline'); return true;
+  queueChecks([r.h], true); toast('@' + r.h + ' added to your pipeline'); return true;
 }
 async function profileSheet(h, r = {}) {
   r = r || {};
@@ -340,7 +339,7 @@ async function profileSheet(h, r = {}) {
     ${prof ? `<div class="g3 mt">${[['Followers', short(st.followerCount)], ['Likes', short(st.heartCount)], ['Videos', short(st.videoCount)]].map(([k, v]) => `<div class="tile" style="padding:10px;text-align:center"><div class="v" style="font-size:18px">${v}</div><div class="lbl" style="margin:0">${k}</div></div>`).join('')}</div>` : ''}
     ${prof?.signature ? `<p class="small" style="white-space:pre-wrap;color:var(--ink2);margin:12px 0 0">${esc(prof.signature)}</p>` : ''}
     ${r.metric ? `<div class="tip">${I.chart}<span>On this board: <b>${esc(r.metric)}</b>${r.sub ? ' · ' + esc(r.sub) : ''}</span></div>` : ''}
-    ${S.live[h] ? '' : (() => { const c = avCat(h, r); return c && AV[c] ? `<div class="tip">${I.target}<span><b>${AV[c][0]}.</b> ${esc(AV_TIP[c])}</span></div>` : `<div class="tip">${I.target}<span>${avQueued.has(h) ? 'Availability check queued. The result shows here after someone opens Backstage with the tik.tools extension.' : 'Not checked yet. Find out if they are free to join or already in an agency.'}</span>${avQueued.has(h) ? '' : '<button class="btn xs" id="psChk" style="margin-left:auto">Check</button>'}</div>`; })()}
+    ${S.live[h] ? '' : (() => { const c = avCat(h, r); return c && AV[c] ? `<div class="tip">${I.target}<span><b>${AV[c][0]}.</b> ${esc(AV_TIP[c])}</span></div>` : `<div class="tip">${I.target}<span>Checking if they're free to join or already in an agency. The answer shows here automatically.</span></div>`; })()}
     ${p ? `<div class="tip">${I.link}<span>${mine ? 'In your pipeline' : 'Claimed by ' + esc(ppl[p.owner] ? (ppl[p.owner].display_name || '@' + ppl[p.owner].tiktok_handle) : 'another manager')} · ${esc(stageLbl(p.stage))}</span></div>` : ''}
     <div class="g2 mt">
       <a class="btn" href="${tiktok(h)}" target="_blank" rel="noopener">${I.ext} TikTok</a>
@@ -349,7 +348,7 @@ async function profileSheet(h, r = {}) {
     ${S.live[h] ? '' : p ? (mine ? `<button class="btn primary block mt" id="psOpen">Open in pipeline</button>` : '') : `<button class="btn primary block mt" id="psAdd">${I.plus} Add to my pipeline</button>`}`, (el, close) => {
     const a = el.querySelector('#psAdd'); if (a) a.onclick = async () => { if (await addProspect({ ...r, h, nick: prof?.nickname || r.nick, img, followers: st.followerCount }, r.metric ? 'Scout' : 'Added by hand')) { close(); if (S.route.startsWith('pipeline')) P.pipeline(); } };
     const o = el.querySelector('#psOpen'); if (o) o.onclick = () => { close(); go('pipeline'); setTimeout(() => prospectSheet(p.id), 700); };
-    const ck = el.querySelector('#psChk'); if (ck) ck.onclick = async () => { if (await queueChecks([h])) { ck.closest('.tip').querySelector('span').textContent = 'Availability check queued. The result shows here after someone opens Backstage with the tik.tools extension.'; ck.remove(); } };
+    queueChecks([h], true);
     const d = el.querySelector('#psDm'); if (d) d.onclick = async () => { const s = await scripts(); copyText(fill(s[0].body, { name: prof?.nickname || r.nick || h })); toast('First message copied'); };
   });
 }
@@ -366,6 +365,7 @@ P.pipeline = async () => {
   const cnt = s => scope.filter(p => p.stage === s).length;
   const now = new Date(), dueList = scope.filter(p => p.next_step_at && new Date(p.next_step_at) <= now && !['joined', 'passed'].includes(p.stage));
   await loadAvail(scope.filter(p => !['joined', 'passed'].includes(p.stage)).map(p => p.handle));
+  queueChecks(scope.filter(p => !['joined', 'passed'].includes(p.stage)).map(p => p.handle), true);
   const list = plStage === 'active' ? scope.filter(p => !['joined', 'passed'].includes(p.stage)) : plStage === 'due' ? dueList : scope.filter(p => p.stage === plStage);
   const idx = s => STAGES.findIndex(x => x[0] === s);
   const reach = s => scope.filter(p => p.stage !== 'passed' && idx(p.stage) >= idx(s)).length;

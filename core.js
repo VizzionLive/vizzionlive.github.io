@@ -244,6 +244,7 @@ async function boot() {
     return;
   }
   const t = await sb.from('tiers').select('*').order('rank'); S.tiers = t.data || [];
+  await loadTeamName();
   show('app'); buildNav();
   await people();
   if (Vz.loadLive) await Vz.loadLive().catch(() => {});
@@ -293,10 +294,17 @@ const NAV = [
   ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
   ['Help', [['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
 ];
-const FAN_NAV = [['Fan club', [['fan', 'Home', 'home'], ['fanchat', 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
+const FAN_NAV = () => [[S.teamName || 'Fan club', [['fan', 'Home', 'home'], ['fanchat', S.teamName ? S.teamName + ' chat' : 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
 const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', mrewards: 'Rewards & challenges', profile: 'Profile', editprofile: 'Edit profile', scout: 'Scout', pipeline: 'Pipeline', scripts: 'DM scripts', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
 const ROOTS = ['home', 'messages', 'tasks', 'battles', 'you', 'fan', 'fanchat'];
-function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['hq', 'Manager HQ', 'rocket', 'new'], ['mrewards', 'Rewards & challenges', 'gift', 'new'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['scout', 'Scout', 'target', 'new'], ['pipeline', 'Pipeline', 'link'], ['scripts', 'DM scripts', 'chat'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
+function navItems() { const n = isSupporter() ? FAN_NAV() : NAV.slice(); if (isStaff()) n.push(['Staff', [['hq', 'Manager HQ', 'rocket', 'new'], ['mrewards', 'Rewards & challenges', 'gift', 'new'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['scout', 'Scout', 'target', 'new'], ['pipeline', 'Pipeline', 'link'], ['scripts', 'DM scripts', 'chat'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
+/* the name a creator gives their supporter team, shown instead of "fan club" */
+async function loadTeamName() {
+  const cid = S.me.role === 'supporter' ? S.me.supporting : S.me.role === 'creator' ? S.me.id : null;
+  S.teamName = null;
+  if (cid) { const { data } = await sb.from('fan_settings').select('team_name').eq('creator_id', cid).maybeSingle(); S.teamName = (data && data.team_name || '').trim() || null; }
+  TITLES.fan = S.teamName || 'Fan club'; TITLES.fanchat = S.teamName ? S.teamName + ' chat' : 'Fan chat';
+}
 function buildNav() {
   const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['battles', 'Battles', 'battle'], ['you', 'You', 'me']];
   $('tabs').innerHTML = tabs.map(([k, l, ic, b]) => `<button data-go="${k}" aria-label="${l}">${ic === 'me' ? avatar(S.me.tiktok_handle, 24) : I[ic]}<span>${l}</span>${b ? '<i class="dot hide" data-badge="messages"></i>' : ''}</button>`).join('');
@@ -345,5 +353,5 @@ function setPreview(h) { S.preview = h || null; statsCache = null; toast(h ? 'Sh
 
 function start() { wireAuth(); boot(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 
-return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, tkParts, dayReset, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, setPreview, start, buildNav, pages: {} };
+return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, tkParts, dayReset, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, setPreview, start, buildNav, loadTeamName, pages: {} };
 })();

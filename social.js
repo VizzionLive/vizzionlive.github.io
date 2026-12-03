@@ -4,7 +4,8 @@ const P = Vz.pages;
 
 const chanInfo = (ch, ppl) => {
   if (ch === 'global') return { name: 'Global chat', sub: 'Everyone at Vizzion', icon: `<span class="av" style="width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,#5B9BFF,#2A5BDB)">${I.users}</span>` };
-  if (ch.startsWith('fans:')) { const cid = ch.slice(5), mine = cid === S.me.id, cr = ppl[cid]; return { name: mine ? 'Your supporters' : '@' + (cr?.tiktok_handle || 'creator') + ' fan club', sub: mine ? 'Your fan club chat' : 'Supporters chat', icon: `<span class="av" style="width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,#FF86D5,#8B5CFF)">${I.heart}</span>` }; }
+  if (ch.startsWith('team:')) { const mid = ch.slice(5), mine = mid === S.me.id, m = ppl[mid], first = m ? (m.display_name || m.tiktok_handle || '').split(' ')[0] : 'Manager'; return { name: mine ? 'Your team chat' : first + "'s team", sub: mine ? 'You and all your creators' : isStaff() ? 'Manager team chat' : 'Your manager and teammates', icon: `<span class="av" style="width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,#34D399,#0E8A5F)">${I.users}</span>` }; }
+  if (ch.startsWith('fans:')) { const cid = ch.slice(5), mine = cid === S.me.id, cr = ppl[cid], tn = (mine || isSupporter()) && S.teamName; return { name: tn ? tn : mine ? 'Your supporters' : '@' + (cr?.tiktok_handle || 'creator') + ' fan club', sub: mine ? 'Your supporters chat' : 'Supporters chat', icon: `<span class="av" style="width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,#FF86D5,#8B5CFF)">${I.heart}</span>` }; }
   const ids = ch.slice(3).split(':'), o = ppl[ids.find(i => i !== S.me.id)] || ppl[ids[0]];
   return { name: o ? (o.display_name || '@' + o.tiktok_handle) : 'Direct message', sub: o ? '@' + o.tiktok_handle + (o.role !== 'creator' ? ' · ' + o.role : '') : '', icon: avatar(o?.tiktok_handle || '?', 46) };
 };
@@ -13,7 +14,7 @@ const chanInfo = (ch, ppl) => {
 P.messages = async () => {
   const [ppl] = await Promise.all([people(true), refreshUnread()]);
   const list = (S.channels || []).slice().sort((a, b) => String(b.last_at || '').localeCompare(String(a.last_at || '')));
-  const rooms = list.filter(c => !c.channel.startsWith('dm:')).sort((a, b) => (a.channel === 'global' ? -1 : 1) - (b.channel === 'global' ? -1 : 1)), dms = list.filter(c => c.channel.startsWith('dm:'));
+  const rk = c => c.channel === 'global' ? 0 : c.channel.startsWith('team:') ? 1 : 2, rooms = list.filter(c => !c.channel.startsWith('dm:')).sort((a, b) => rk(a) - rk(b)), dms = list.filter(c => c.channel.startsWith('dm:'));
   const row = c => { const n = chanInfo(c.channel, ppl); return `<div class="li click chrow" data-ch="${esc(c.channel)}" data-q="${esc((n.name + ' ' + n.sub).toLowerCase())}">${n.icon}<div><div class="t" style="${c.unread ? 'color:#fff' : ''}">${esc(n.name)}</div><div class="s" style="white-space:nowrap;${c.unread ? 'color:var(--ink2);font-weight:600' : ''}">${c.last_body ? (c.last_sender === S.me.id ? 'You: ' : '') + esc(c.last_body.slice(0, 80)) : esc(n.sub)}</div></div><div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px"><span class="tiny dim">${c.last_at ? ago(c.last_at) : ''}</span>${c.unread ? `<span class="dot" style="position:static;box-shadow:none">${c.unread}</span>` : ''}</div></div>`; };
   $('view').innerHTML = `<div class="fade">
     <div class="row mb" style="gap:8px"><input class="inp" id="mq" placeholder="Search chats" style="flex:1"><button class="btn primary" id="newDm" aria-label="New message" style="width:48px;padding:0">${I.plus}</button></div>
@@ -42,7 +43,7 @@ P.chat = async (ch) => {
   const ppl = { ...(await people()) };
   if (ch.startsWith('fans:') && !isSupporter()) { const { data: fs } = await sb.from('profiles').select('id,tiktok_handle,display_name,avatar_url,role').eq('supporting', ch.slice(5)); (fs || []).forEach(p => { ppl[p.id] = ppl[p.id] || p; if (p.avatar_url) S.avatars[p.tiktok_handle] = p.avatar_url; }); }
   const n = chanInfo(ch, ppl); setTitle(n.name);
-  const group = ch === 'global' || ch.startsWith('fans:');
+  const group = ch === 'global' || ch.startsWith('fans:') || ch.startsWith('team:');
   $('view').innerHTML = `<div class="chat fade"><div class="msgs" id="msgs"><div class="empty">Loading…</div></div>
     <form class="composer" id="cmp"><textarea id="ctext" rows="1" placeholder="Message" maxlength="2000" aria-label="Message"></textarea><button class="btn primary" aria-label="Send">${I.send}</button></form></div>`;
   const box = $('msgs'), seen = new Set(); let lastDay = '', lastSender = '', lastAt = 0;
@@ -53,6 +54,7 @@ P.chat = async (ch) => {
     if (dl !== lastDay) { box.insertAdjacentHTML('beforeend', `<div class="dsep">${dl}</div>`); lastDay = dl; lastSender = ''; }
     const t = new Date(m.created_at).getTime(), mine = m.sender_id === S.me.id, first = m.sender_id !== lastSender || t - lastAt > 300000;
     lastSender = m.sender_id; lastAt = t;
+    if (m.kind === 'join') { box.insertAdjacentHTML('beforeend', `<div class="joinline">${avatar(who(m.sender_id), 22)}<span><b>@${esc(who(m.sender_id))}</b> ${esc(m.body || 'joined the team')}</span></div>`); lastSender = ''; return; }
     const d = document.createElement('div');
     d.className = 'mrow' + (mine ? ' mine' : '') + (first ? ' first' : '');
     d.innerHTML = `${mine ? '' : first ? avatar(who(m.sender_id), 28) : '<span class="avsp"></span>'}<div class="msg${m.kind === 'ping' ? ' ping' : ''}">${!mine && first && group ? `<div class="who">@${esc(who(m.sender_id))}</div>` : ''}${m.kind === 'ping' ? `<div class="who" style="color:#FF93DC">${I.live.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px"')} LIVE alert</div>` : ''}${esc(m.body)}<div class="when">${new Date(m.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })}</div></div>`;
@@ -110,15 +112,16 @@ P.supporters = async () => {
     <div class="g2 mb">
       <div class="tile">${ico('heart', 'p')}<div class="lbl">Supporters</div><div class="v">${fmt(list.length)}</div></div>
       <div class="tile">${ico('rocket', 'v')}<div class="lbl">New this week</div><div class="v">${fmt(newWeek)}</div></div>
-      <div class="tile">${ico('chat', 'b')}<div class="lbl">Fan chat this week</div><div class="v">${fmt(msgs || 0)}</div></div>
+      <div class="tile">${ico('chat', 'b')}<div class="lbl">${S.teamName ? 'Team chat' : 'Fan chat'} this week</div><div class="v">${fmt(msgs || 0)}</div></div>
       <div class="tile">${ico('live', 'o')}<div class="lbl">LIVE alerts left today</div><div class="v">${left}</div></div>
     </div>
-    <button class="btn block" data-go2="fanchat">${I.chat} Open fan chat</button>`;
+    <button class="btn block" data-go2="fanchat">${I.chat} Open ${S.teamName ? esc(S.teamName) + ' chat' : 'fan chat'}</button>`;
   else if (supTab === 'list') body = `<div class="card tight">${list.map(p => `<div class="li">${avatar(p.tiktok_handle, 42)}<div><div class="t">@${esc(p.tiktok_handle)}</div><div class="s">${esc(p.display_name || '')} · joined ${ago(p.created_at)}</div></div><a class="btn xs" href="https://www.tiktok.com/@${encodeURIComponent(p.tiktok_handle)}" target="_blank" rel="noopener">TikTok ${I.ext}</a></div>`).join('') || empty('heart', 'No supporters yet', 'Share your link to get your first one.')}</div>`;
   else if (supTab === 'battles') body = `<div class="card"><div class="chead"><div><h3>Battles your fans can see</h3><div class="lbl">Your upcoming battles show on your supporters' home so they can show up and back you</div></div>${ico('battle', 'o')}</div>
       ${(myB || []).map(b => { const opp = b.host_id === S.me.id ? b.opponent_id : b.host_id; const o = opp && ppl[opp]; return `<div class="li li2"><div><div class="t">${o ? 'vs @' + esc(o.tiktok_handle) : 'Open battle · looking for an opponent'}</div><div class="s">${b.scheduled_at ? when(b.scheduled_at) : 'Time TBC'} · ${esc(b.format)}${b.wager ? ' · ' + fmt(b.wager) + ' pt wager' : ''}</div></div><span class="chip ${b.status === 'matched' ? 'blue' : ''}">${b.status === 'matched' ? 'Matched' : 'Open'}</span></div>`; }).join('') || empty('battle', 'No battles lined up', 'Post a battle and it shows up here for your fans.')}
       <button class="btn block mt" data-go2="battles">${I.battle} Go to Battles</button></div>`;
-  else if (supTab === 'settings') body = `<div class="card"><div class="chead"><div><h3>Fan club settings</h3><div class="lbl">What your supporters see on their home</div></div>${ico('gear', 'v')}</div>
+  else if (supTab === 'settings') body = `<div class="card"><div class="chead"><div><h3>Supporter team settings</h3><div class="lbl">What your supporters see on their home</div></div>${ico('gear', 'v')}</div>
+      <label class="fld"><span>Team name</span><input id="fsT" maxlength="40" placeholder="Jaz's Phoenix Army" value="${esc(fset?.team_name || '')}"><small>Your supporters see this instead of "fan club", and your chat is named after it.</small></label>
       <label class="fld"><span>Welcome message</span><textarea id="fsW" maxlength="500" placeholder="Thanks for joining my fan club! I go LIVE most nights around 9 PM ET.">${esc(fset?.welcome || '')}</textarea></label>
       <label class="fld"><span>Pinned note</span><input id="fsP" maxlength="200" placeholder="Battle with @someone this Friday at 10 PM" value="${esc(fset?.pinned || '')}"></label>
       <button class="btn primary block" id="fsSave">Save</button></div>`;
@@ -133,11 +136,11 @@ P.supporters = async () => {
   v.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { supTab = b.dataset.st; P.supporters(); });
   v.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => go(b.dataset.go2));
   const cp = $('cpL'); if (cp) cp.onclick = () => copyText(link, 'Link copied');
-  const shr = $('shL'); if (shr) shr.onclick = async () => { if (navigator.share) { try { await navigator.share({ title: 'Join my supporters', text: 'Join my fan club on Vizzion and get my LIVE alerts', url: link }); } catch (e) {} } else copyText(link, 'Link copied'); };
+  const shr = $('shL'); if (shr) shr.onclick = async () => { if (navigator.share) { try { await navigator.share({ title: 'Join my supporters', text: 'Join ' + (S.teamName || 'my fan club') + ' on Vizzion and get my LIVE alerts', url: link }); } catch (e) {} } else copyText(link, 'Link copied'); };
   const qb = $('qrBox');
   if (qb) { if (window.QRCode) new window.QRCode(qb, { text: link, width: 264, height: 264, colorDark: '#0B1022', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M }); else qb.innerHTML = '<div class="lbl" style="width:132px;color:#333">QR unavailable</div>'; }
   const qd = $('qrDl'); if (qd) qd.onclick = () => { const c = qb.querySelector('canvas'), im = qb.querySelector('img'); const url = c ? c.toDataURL('image/png') : im?.src; if (!url) return toast('QR not ready yet'); const a = document.createElement('a'); a.href = url; a.download = 'vizzion-supporters-qr.png'; document.body.appendChild(a); a.click(); a.remove(); };
-  const fs2 = $('fsSave'); if (fs2) fs2.onclick = async () => { const { error } = await sb.from('fan_settings').upsert({ creator_id: S.me.id, welcome: $('fsW').value.trim() || null, pinned: $('fsP').value.trim() || null, updated_at: new Date().toISOString() }); error ? err(error) : toast('Saved. Your fans see it now.'); };
+  const fs2 = $('fsSave'); if (fs2) fs2.onclick = async () => { const { error } = await sb.from('fan_settings').upsert({ creator_id: S.me.id, team_name: $('fsT').value.trim() || null, welcome: $('fsW').value.trim() || null, pinned: $('fsP').value.trim() || null, updated_at: new Date().toISOString() }); if (error) return err(error); toast('Saved. Your supporters see it now.'); await Vz.loadTeamName(); Vz.buildNav(); };
   const pg = $('pgGo'); if (pg) pg.onclick = async () => { pg.disabled = true; const { data, error } = await sb.rpc('send_ping', { p_body: $('pgT').value.trim() }); if (error) { pg.disabled = false; return err(error); } toast(`Sent to ${data} supporter${data === 1 ? '' : 's'}`); P.supporters(); };
 };
 
@@ -167,7 +170,7 @@ P.fan = async () => {
     <div class="card"><div class="chead"><h3>LIVE alerts</h3>${ico('live', 'p')}</div>
       ${(pings || []).map(p => `<div class="li li2"><div><div class="t">${esc(p.body)}</div><div class="s">${when(p.created_at)}</div></div><span class="chip violet">${ago(p.created_at)}</span></div>`).join('') || empty('live', 'No alerts yet', "You'll get a notification here when @" + h + ' goes LIVE.')}
     </div>
-    <div class="card"><div class="chead"><h3>Fan chat</h3><button class="link" data-go2="fanchat">Open ${I.chev}</button></div>
+    <div class="card"><div class="chead"><h3>${S.teamName ? esc(S.teamName) + ' chat' : 'Fan chat'}</h3><button class="link" data-go2="fanchat">Open ${I.chev}</button></div>
       ${(recent || []).reverse().map(m => `<div class="li li2"><div><div class="t" style="font-weight:600">${esc(m.body)}</div><div class="s">${ago(m.created_at)}</div></div></div>`).join('') || empty('chat', '', 'Be the first to say hi.')}
       <button class="btn primary block mt" data-go2="fanchat">${I.chat} Chat with the club</button>
     </div>
