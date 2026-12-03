@@ -5,7 +5,7 @@ let tab = null;
 
 P.admin = async () => {
   const admin = isAdmin();
-  const tabs = admin ? [['pending','Approvals'],['members','Members'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['roster','Backstage']]
+  const tabs = admin ? [['pending','Approvals'],['members','Members'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['trip','Trip'],['badges','Badges'],['roster','Backstage']]
                      : [['members','My creators'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments']];
   if (!tab || !tabs.find(t => t[0] === tab)) tab = tabs[0][0];
   const [pend, proofs, reds, sup] = await Promise.all([
@@ -14,9 +14,9 @@ P.admin = async () => {
     sb.from('redemptions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     sb.from('support_requests').select('id', { count: 'exact', head: true }).eq('status', 'open')]);
   const counts = { pending: pend.count, proofs: proofs.count, rewards: reds.count, support: sup.count };
-  $('view').innerHTML = `<div class="seg">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}${counts[k] ? ` <span class="badge" style="position:static;display:inline-grid;margin-left:4px">${counts[k]}</span>` : ''}</button>`).join('')}</div><div id="adm" class="fade"><div class="empty">Loading…</div></div>`;
+  $('view').innerHTML = `<div class="seg">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}${counts[k] ? ` <span class="dot" style="position:static;display:inline-grid;margin-left:6px;box-shadow:none">${counts[k]}</span>` : ''}</button>`).join('')}</div><div id="adm" class="fade"><div class="empty">Loading…</div></div>`;
   $('view').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; P.admin(); });
-  return ({ pending, members, proofs: proofsTab, rewards: rewardsTab, support: supportTab, tasks: tasksTab, tourn: tournTab, fest: festTab, roster })[tab]();
+  return ({ pending, members, proofs: proofsTab, rewards: rewardsTab, support: supportTab, tasks: tasksTab, tourn: tournTab, fest: festTab, roster, ...(Vz.adminTabs || {}) })[tab]();
 };
 const A = () => $('adm');
 
