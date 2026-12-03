@@ -92,8 +92,8 @@ const S = { me: null, tiers: [], balance: 0, unread: 0, notifUnread: 0, channels
 /* ---------- avatars ---------- */
 const AVC = [['#5B9BFF', '#2A5BDB'], ['#B49BFF', '#6B3DF0'], ['#FF86D5', '#C2389B'], ['#5FE0DA', '#1E9C97'], ['#FFB085', '#D9622B'], ['#FFD36E', '#C98E18'], ['#7BEBBC', '#1FAF78'], ['#FF8A97', '#C93B4B']];
 const avatar = (handle, size = 38, url) => {
-  const h = String(handle || '?').toLowerCase(), u = url || S.avatars[h];
-  if (u) return `<img class="av" src="${esc(u)}" alt="" loading="lazy" style="width:${size}px;height:${size}px">`;
+  const h = String(handle || '?').toLowerCase(), u = url || S.avatars[h] || (S.live && S.live[h] && S.live[h].avatar_url);
+  if (u) return `<img class="av" src="${esc(u)}" alt="" loading="lazy" style="width:${size}px;height:${size}px" onerror="this.style.visibility='hidden'">`;
   let n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   const [a, b] = AVC[n % AVC.length];
   return `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .36)}px;background:linear-gradient(135deg,${a},${b})">${esc(h.replace(/[^a-z0-9]/g, '').slice(0, 2) || '?')}</span>`;
@@ -243,6 +243,7 @@ async function boot() {
   const t = await sb.from('tiers').select('*').order('rank'); S.tiers = t.data || [];
   show('app'); buildNav();
   await people();
+  if (Vz.loadLive) await Vz.loadLive().catch(() => {});
   refreshPoints(); refreshUnread(); refreshNotifs(); listen();
   if (!booted) { booted = true; setInterval(() => { refreshUnread(); refreshNotifs(); }, 60000); }
   go(location.hash.slice(1) || (isSupporter() ? 'fan' : 'home'), true);
@@ -267,7 +268,7 @@ function listen() {
 }
 
 /* ---------- notifications ---------- */
-const NK = { points: ['coin', 'g'], task: ['tasks', 'r'], reward: ['gift', 'g'], battle: ['battle', 'o'], support: ['help', 'b'], signup: ['user', 'v'], welcome: ['star', 'b'], announce: ['mega', 'b'], tournament: ['trophy', 'g'], ping: ['live', 'p'], supporter: ['heart', 'p'], info: ['bell', 'b'] };
+const NK = { points: ['coin', 'g'], task: ['tasks', 'r'], reward: ['gift', 'g'], battle: ['battle', 'o'], support: ['help', 'b'], signup: ['user', 'v'], welcome: ['star', 'b'], announce: ['mega', 'b'], tournament: ['trophy', 'g'], ping: ['live', 'p'], supporter: ['heart', 'p'], live: ['live', 'r'], recap: ['live', 'b'], info: ['bell', 'b'] };
 async function openNotifs() {
   const { data } = await sb.from('notifications').select('*').eq('user_id', S.me.id).order('created_at', { ascending: false }).limit(50);
   const list = data || [];
@@ -282,15 +283,15 @@ async function openNotifs() {
 /* ---------- nav + routing ---------- */
 const NAV = [
   ['Overview', [['home', 'Home', 'home'], ['livefest', 'LIVE Fest', 'fest'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'Announcements', 'mega']]],
-  ['Supporters', [['supporters', 'Supporters', 'heart']]],
+  ['Supporters', [['supporters', 'Supporters', 'heart'], ['gifters', 'Top Gifters', 'crown']]],
   ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['chat/global', 'Global Chat', 'users']]],
-  ['Performance', [['performance', 'Performance', 'chart'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
+  ['Performance', [['performance', 'Performance', 'chart'], ['recaps', 'LIVE Recaps', 'live', 'new'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
   ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup']]],
   ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
   ['Help', [['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
 ];
 const FAN_NAV = [['Fan club', [['fan', 'Home', 'home'], ['fanchat', 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
-const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
+const TITLES = { livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
 const ROOTS = ['home', 'messages', 'tasks', 'battles', 'you', 'fan', 'fanchat'];
 function navItems() { const n = isSupporter() ? FAN_NAV : NAV.slice(); if (isStaff()) n.push(['Staff', [['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
 function buildNav() {

@@ -1,0 +1,314 @@
+/* Vizzion · live data from tik.tools: LIVE status, recaps, TikTok battles, daily board, top gifters */
+(() => {
+const { sb, $, esc, fmt, short, hrs, ago, when, dateNice, toast, err, countHtml, I, ico, empty, sh, S, avatar, ringAv, isStaff, isAdmin, isSupporter, people, sheet, go, setTitle } = Vz;
+const P = Vz.pages;
+const ui = Vz.ui = Vz.ui || {};
+S.live = S.live || {};
+
+/* ---------- LIVE map (avatars + who is LIVE) ---------- */
+Vz.loadLive = async () => {
+  const { data } = await sb.rpc('live_map');
+  if (data) S.live = Object.fromEntries(data.map(r => [r.handle, r]));
+  return S.live;
+};
+const L = h => S.live[String(h || '').toLowerCase()];
+const isLive = h => !!(L(h) && L(h).is_live);
+ui.isLive = isLive;
+ui.livePill = h => isLive(h) ? '<span class="livepill">LIVE</span>' : '';
+ui.liveAv = (h, size = 42) => `<span class="avl${isLive(h) ? ' on' : ''}">${avatar(h, size)}${isLive(h) ? '<i>LIVE</i>' : ''}</span>`;
+const watch = h => `https://www.tiktok.com/@${encodeURIComponent(h)}/live`;
+const myH = () => String(S.preview || S.me?.tiktok_handle || '').toLowerCase();
+const timeOf = iso => new Date(iso).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+const dur = secs => hrs(Math.round((secs || 0) / 60));
+const perHour = s => s.duration_secs > 600 ? Math.round(s.diamonds / (s.duration_secs / 3600)) : 0;
+const rankPts = p => p <= 3 ? 90000 : p <= 10 ? 45000 : p <= 20 ? 30000 : p <= 50 ? 10000 : p <= 99 ? 5000 : 0;
+const RP = [['1–3', 90000], ['4–10', 45000], ['11–20', 30000], ['21–50', 10000], ['51–99', 5000]];
+const nextReset = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date()).filter(x => x.type !== 'literal').map(x => [x.type, +x.value])); let s = 20 * 3600 - ((p.hour % 24) * 3600 + p.minute * 60 + p.second); if (s <= 0) s += 86400; return Date.now() + s * 1000; };
+
+/* ---------- data helpers ---------- */
+async function streamsFor(h, limit = 30) {
+  const { data } = await sb.from('live_streams').select('*').eq('handle', h).order('started_at', { ascending: false }).limit(limit);
+  return data || [];
+}
+async function battlesFor(h, limit = 60) {
+  const { data } = await sb.from('live_battles').select('*').eq('handle', h).order('started_at', { ascending: false }).limit(limit);
+  return data || [];
+}
+async function boardNow() {
+  const { data } = await sb.from('daily_board').select('*').order('period', { ascending: false }).order('rank').limit(99);
+  const rows = data || [];
+  const period = rows[0]?.period;
+  return { period, rows: rows.filter(r => r.period === period), at: rows[0]?.captured_at };
+}
+const rec = bs => { const w = bs.filter(b => b.won === true).length, l = bs.filter(b => b.won === false).length; return { w, l, d: bs.length - w - l, n: bs.length, rate: w + l ? Math.round(w / (w + l) * 100) : 0 }; };
+
+/* ---------- recap tips (rule based) ---------- */
+function tipFor(s, avgPH) {
+  const ph = perHour(s), mins = Math.round((s.duration_secs || 0) / 60);
+  if (s.ended_at == null) return ['live', 'Still LIVE. This updates every couple of minutes.'];
+  if (avgPH && ph > avgPH * 1.25) return ['fire', `Big one: ${Math.round((ph / avgPH - 1) * 100)}% above your usual diamonds per hour. Do what you did tonight again.`];
+  if (s.top_gifter && s.top_gifter_diamonds && s.diamonds && s.top_gifter_diamonds / s.diamonds >= 0.4) return ['heart', `@${s.top_gifter} sent ${Math.round(s.top_gifter_diamonds / s.diamonds * 100)}% of tonight's diamonds. Thank them by name next time you go LIVE.`];
+  if (s.battles >= 3 && s.wins / s.battles < 0.4) return ['battle', 'Tough battles tonight. Try matching with creators closer to your size, or save battles for when your room is full.'];
+  if (s.battles === 0 && mins >= 60) return ['battle', 'No battles this stream. A few battles usually bring in more gifts.'];
+  if (mins > 0 && mins < 60) return ['clock', 'Short stream. LIVEs of an hour or more usually count as a valid day and get more reach.'];
+  if (avgPH && ph < avgPH * 0.6) return ['target', 'Slower than usual. Going LIVE at your best time of day can help.'];
+  return ['star', 'Solid stream. Going LIVE at the same time each day helps your viewers build a habit.'];
+}
+
+/* ---------- recap card ---------- */
+function recapCard(s, avgPH, opts = {}) {
+  const live = s.ended_at == null, [ti, tip] = tipFor(s, avgPH);
+  const lost = Math.max(0, (s.battles || 0) - (s.wins || 0));
+  return `<div class="card recap click${live ? ' on' : ''}" data-room="${esc(s.room_id)}">
+    <div class="row between"><div><div class="cap">${live ? '<span class="livepill">LIVE</span> Started ' + timeOf(s.started_at) : dateNice(s.started_at) + ' · ' + timeOf(s.started_at) + ' ET'}</div>
+      ${opts.handle ? `<div class="small" style="font-weight:700;margin-top:4px">@${esc(s.handle)}</div>` : ''}</div>
+      <span class="chip">${I.clock} ${dur(s.duration_secs)}</span></div>
+    <div class="row" style="gap:10px;align-items:baseline;margin-top:10px"><span class="rv">${fmt(s.diamonds)}</span><span class="lbl">diamonds${perHour(s) ? ' · ' + short(perHour(s)) + '/hr' : ''}</span></div>
+    <div class="rgrid">
+      <div><b>${s.battles ? s.wins + '–' + lost : '–'}</b><span>Battles</span></div>
+      <div><b>${fmt(s.gifters || 0)}</b><span>Gifters</span></div>
+      <div><b>${short(s.joins || 0)}</b><span>Joined</span></div>
+      <div><b>${short(s.likes || 0)}</b><span>Likes</span></div>
+    </div>
+    ${s.top_gifter ? `<div class="tg">${I.crown}<div style="min-width:0"><div class="t">@${esc(s.top_gifter)}</div><div class="s">Top gifter · ${fmt(s.top_gifter_diamonds || 0)} diamonds</div></div></div>` : ''}
+    <div class="tip">${I[ti] || I.star}<span>${esc(tip)}</span></div>
+    ${s.partial ? '<div class="tiny dim mt">Tracking started a few minutes into this stream, so the first part is missing.</div>' : ''}
+  </div>`;
+}
+
+function recapSheet(s, bs, avgPH) {
+  const inS = bs.filter(b => b.started_at && b.started_at >= s.started_at && (!s.ended_at || b.started_at <= s.ended_at));
+  const ph = perHour(s);
+  sheet(`<div class="row between mb"><div><div class="cap">${dateNice(s.started_at)} · ${timeOf(s.started_at)} ET</div><h3 style="margin-top:4px">LIVE recap</h3></div>${s.ended_at ? '' : '<span class="livepill">LIVE</span>'}</div>
+    <div class="g2 mb">
+      <div class="tile"><div class="lbl" style="margin-top:0">Diamonds</div><div class="v">${fmt(s.diamonds)}</div><div class="sub dim">≈ ${Vz.usd(s.diamonds)}</div></div>
+      <div class="tile"><div class="lbl" style="margin-top:0">Length</div><div class="v">${dur(s.duration_secs)}</div><div class="sub dim">${timeOf(s.started_at)}${s.ended_at ? ' – ' + timeOf(s.ended_at) : ''}</div></div>
+      <div class="tile"><div class="lbl" style="margin-top:0">Per hour</div><div class="v">${ph ? short(ph) : '–'}</div><div class="sub ${avgPH && ph ? (ph >= avgPH ? 'up' : 'down') : 'dim'}">${avgPH && ph ? (ph >= avgPH ? '▲ ' : '▼ ') + Math.abs(Math.round((ph / avgPH - 1) * 100)) + '% vs usual' : 'diamonds / hour'}</div></div>
+      <div class="tile"><div class="lbl" style="margin-top:0">Gifters</div><div class="v">${fmt(s.gifters || 0)}</div><div class="sub dim">${fmt(s.gift_events || 0)} gifts</div></div>
+    </div>
+    ${s.top_gifter ? `<div class="card tight" style="margin-bottom:12px"><div class="li li2"><div><div class="t">${I.crown} @${esc(s.top_gifter)}</div><div class="s">${esc(s.top_gifter_name || '')} · top gifter</div></div><span class="ptsTag" style="color:var(--blue2)">${fmt(s.top_gifter_diamonds || 0)}</span></div></div>` : ''}
+    <h4 class="mb" style="font-size:15px">Battles${inS.length ? ' · ' + rec(inS).w + '–' + rec(inS).l : ''}</h4>
+    <div class="card tight">${inS.map(battleRow).join('') || empty('battle', 'No battles', 'Battles from this stream show up here.')}</div>
+    <button class="btn block mt" data-close>Close</button>`);
+}
+
+function battleRow(b) {
+  const res = b.won === true ? '<span class="chip green">Won</span>' : b.won === false ? '<span class="chip red">Lost</span>' : '<span class="chip">Draw</span>';
+  return `<div class="li" style="grid-template-columns:minmax(0,1fr) auto auto"><div><div class="t">vs @${esc(b.opponent || 'unknown')}</div><div class="s">${b.started_at ? when(b.started_at) : ''}${b.duration_secs ? ' · ' + Math.round(b.duration_secs / 60) + ' min' : ''}</div></div>
+    <div class="num" style="text-align:right">${short(b.own_score || 0)}<span class="dim"> – ${short(b.opp_score || 0)}</span></div>${res}</div>`;
+}
+
+/* ---------- LIVE Recaps page ---------- */
+P.recaps = async (arg) => {
+  const h = (isStaff() && arg ? String(arg) : myH()).toLowerCase();
+  setTitle(arg && isStaff() ? '@' + h + ' · Recaps' : 'LIVE Recaps');
+  const [streams, bs] = await Promise.all([streamsFor(h, 40), battlesFor(h, 200)]);
+  const done = streams.filter(s => s.ended_at);
+  const live = streams.find(s => !s.ended_at);
+  const wk = done.filter(s => Date.now() - new Date(s.started_at) < 7 * 86400000);
+  const sum = wk.reduce((a, s) => (a.d += s.diamonds, a.t += s.duration_secs || 0, a), { d: 0, t: 0 });
+  const phs = done.map(perHour).filter(Boolean), avgPH = phs.length ? Math.round(phs.reduce((a, b) => a + b, 0) / phs.length) : 0;
+  const r30 = rec(bs.filter(b => b.started_at && Date.now() - new Date(b.started_at) < 30 * 86400000));
+  const best = done.slice().sort((a, b) => b.diamonds - a.diamonds)[0];
+  $('view').innerHTML = `<div class="fade">
+    <div class="hero">
+      <div class="row between"><span class="cap" style="color:#B3C5EE">${arg && isStaff() ? '@' + esc(h) + ' · ' : ''}Last 7 days</span>${ico('live', 'r', true)}</div>
+      <div class="big" style="margin:8px 0 6px">${fmt(sum.d)}</div>
+      <div class="lbl">diamonds across ${wk.length} stream${wk.length === 1 ? '' : 's'} · ${dur(sum.t)} LIVE</div>
+      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${avgPH ? short(avgPH) + ' per hour' : 'Per hour after your first stream'}</span><span class="chip">${I.battle} ${r30.n ? r30.w + '–' + r30.l + ' battles · 30d' : 'No battles yet'}</span>${best ? `<span class="chip gold">Best ${short(best.diamonds)}</span>` : ''}</div>
+    </div>
+    ${live ? sh('Happening now', 'Updates every couple of minutes') + recapCard(live, avgPH) : ''}
+    ${sh('Your streams', done.length ? 'Tap one for battles and details' : '')}
+    ${done.map(s => recapCard(s, avgPH)).join('') || `<div class="card">${empty('live', 'No recaps yet', "Your next LIVE gets a full recap here a few minutes after you end it: diamonds, top gifter, battles and a tip.")}</div>`}
+    <p class="tiny dim" style="text-align:center;margin-top:14px">Recaps come from Vizzion's LIVE tracking and may differ slightly from TikTok's own numbers.</p>
+  </div>`;
+  $('view').querySelectorAll('[data-room]').forEach(c => c.onclick = () => { const s = streams.find(x => x.room_id === c.dataset.room); if (s) recapSheet(s, bs, avgPH); });
+};
+
+/* ---------- TikTok battle record card ---------- */
+ui.ttBattles = async (h, el, opts = {}) => {
+  const bs = await battlesFor(h, 100);
+  const d30 = bs.filter(b => b.started_at && Date.now() - new Date(b.started_at) < 30 * 86400000);
+  const r = rec(d30);
+  let streak = 0; for (const b of bs) { if (b.won === true) streak++; else if (b.won === false) break; }
+  el.innerHTML = `<div class="card">
+    <div class="chead"><div><h3>TikTok battles</h3><div class="lbl">Last 30 days, tracked automatically</div></div>${ico('battle', 'o')}</div>
+    <div class="row" style="gap:16px"><div class="ring" style="--p:${r.rate};--c:var(--green)"><b>${r.rate}%</b></div>
+      <div class="g3" style="flex:1;gap:8px"><div><div class="v" style="font:700 22px var(--hd)">${r.w}</div><div class="lbl" style="margin:0">Won</div></div><div><div class="v" style="font:700 22px var(--hd)">${r.l}</div><div class="lbl" style="margin:0">Lost</div></div><div><div class="v" style="font:700 22px var(--hd)">${streak}</div><div class="lbl" style="margin:0">Streak</div></div></div></div>
+    ${bs.length ? `<div class="mt">${bs.slice(0, opts.n || 5).map(battleRow).join('')}</div>` : `<div class="lbl mt">No TikTok battles tracked yet. They show up here after your next LIVE.</div>`}
+  </div>`;
+};
+
+/* ---------- Top gifters ---------- */
+let gTab = 'mine';
+P.gifters = async (arg) => {
+  const h = (isStaff() && arg ? String(arg) : myH()).toLowerCase();
+  const [{ data: mine }, { data: us }] = await Promise.all([
+    sb.from('top_gifters').select('*').eq('handle', h).order('diamonds', { ascending: false }).limit(10),
+    sb.from('gifter_board').select('*').order('rank').limit(50)]);
+  const m = mine || [], u = us || [];
+  const tot = m.reduce((a, g) => a + (g.diamonds || 0), 0);
+  $('view').innerHTML = `<div class="fade">
+    <div class="seg full mb">${[['mine', arg && isStaff() ? '@' + h : 'Your top gifters'], ['us', 'Top gifters in the US']].map(([k, l]) => `<button data-gt="${k}" class="${k === gTab ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+    ${gTab === 'mine' ? `
+      <div class="hero violet">
+        <div class="row between"><span class="cap" style="color:#FF93DC">Last 30 days</span>${ico('heart', 'p', true)}</div>
+        <div class="big" style="margin:8px 0 6px">${fmt(tot)}</div>
+        <div class="lbl">diamonds from your top ${m.length || ''} gifters</div>
+      </div>
+      ${m.length >= 3 ? `<div class="podium">${[1, 0, 2].map(i => { const g = m[i]; return `<div class="pod p${i + 1}"><div class="rk r${i + 1}" style="margin:0 auto 8px">${i + 1}</div><div class="t" style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@${esc(g.gifter)}</div><div class="num" style="color:var(--blue2)">${short(g.diamonds)}</div></div>`; }).join('')}</div>` : ''}
+      <div class="card tight">${m.map((g, i) => `<div class="li"><div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div><div class="t">@${esc(g.gifter)}</div><div class="s">${esc(g.display_name || '')}${g.gifts ? ' · ' + fmt(g.gifts) + ' gifts' : ''}${g.last_gift_at ? ' · last ' + ago(g.last_gift_at) : ''}</div></div><span class="num" style="color:var(--blue2)">${short(g.diamonds)}</span></div>`).join('') || empty('heart', 'No gifters yet', 'Your top gifters show up here after your next tracked LIVE.')}</div>
+      <div class="card"><div class="chead"><div><h3>Turn gifters into supporters</h3><div class="lbl">Invite your top gifters to your fan club</div></div>${ico('qr', 'p')}</div><button class="btn fest block" data-go2="supporters">${I.heart} Open Supporters</button></div>`
+    : `
+      <div class="lbl mb">The biggest gifters on TikTok US LIVE this week. Updated every 30 minutes.</div>
+      <div class="card tight">${u.map(g => `<div class="li"><div class="row" style="gap:10px"><div class="rk ${g.rank <= 3 ? 'r' + g.rank : ''}">${g.rank}</div>${g.avatar_url ? `<img class="av" src="${esc(g.avatar_url)}" alt="" loading="lazy" style="width:38px;height:38px" onerror="this.style.visibility='hidden'">` : avatar(g.unique_id, 38)}</div><div><div class="t">${esc(g.nickname || '@' + g.unique_id)}</div><div class="s">@${esc(g.unique_id || '')} · gifted ${fmt(g.creators_gifted || 0)} creators</div></div><span class="num" style="color:var(--blue2)">${short(g.diamonds)}</span></div>`).join('') || empty('heart', 'Loading soon', 'The US gifter board fills in on the next update.')}</div>`}
+  </div>`;
+  $('view').querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { gTab = b.dataset.gt; P.gifters(arg); });
+  $('view').querySelectorAll('[data-go2]').forEach(b => b.onclick = () => go(b.dataset.go2));
+};
+
+/* ---------- Daily Rankings (automatic from TikTok's US board) ---------- */
+let showAll = false;
+P.rankings = async () => {
+  const ppl = await people();
+  const since = Vz.dayStr(new Date(Date.now() - 14 * 86400000));
+  const me = myH();
+  const [bd, { data: mine }, { data: hist }, pend] = await Promise.all([boardNow(),
+    sb.from('rank_claims').select('*').eq('user_id', S.me.id).order('day', { ascending: false }).limit(10),
+    sb.from('rank_claims').select('*').eq('status', 'approved').gte('day', since).order('day', { ascending: false }).order('place').limit(40),
+    isStaff() ? sb.from('rank_claims').select('*').eq('status', 'pending').order('created_at') : Promise.resolve({ data: [] })]);
+  const H = id => ppl[id]?.tiktok_handle || 'creator';
+  const ours = new Set([...Object.keys(S.live), ...Object.values(ppl).filter(p => p.role === 'creator').map(p => String(p.tiktok_handle).toLowerCase())]);
+  const rows = bd.rows, vz = rows.filter(r => ours.has(r.handle));
+  const my = rows.find(r => r.handle === me);
+  const cut = n => rows.find(r => r.rank === n);
+  let myCard = '';
+  if (S.me.role === 'creator' || S.preview) {
+    if (my) {
+      const nextT = [3, 10, 20, 50].filter(n => n < my.rank).pop(), tgt = nextT && cut(nextT);
+      myCard = `<div class="card mine"><div class="row between"><div><div class="cap">Your place right now</div><div class="row" style="gap:10px;margin-top:6px"><span class="rv">#${my.rank}</span>${my.is_live ? '<span class="livepill">LIVE</span>' : ''}</div><div class="lbl">${fmt(my.score)} diamonds today</div></div><div style="text-align:right"><div class="cap">Pays if you hold it</div><div class="rv" style="color:var(--gold2)">+${short(rankPts(my.rank))}</div></div></div>
+        ${tgt ? `<div class="tip">${I.target}<span>${fmt(Math.max(0, tgt.score - my.score))} more diamonds reaches #${nextT}, which pays +${short(rankPts(nextT))}.</span></div>` : ''}</div>`;
+    } else if (rows.length) {
+      const last = rows[rows.length - 1];
+      myCard = `<div class="card mine"><div class="cap">Your place right now</div><div class="t" style="font:700 18px var(--hd);margin-top:6px">Not on the board yet</div><div class="lbl">#${last.rank} has ${fmt(last.score)} diamonds today. Pass that to start earning.</div></div>`;
+    }
+  }
+  const list = showAll ? rows : rows.slice(0, 20);
+  $('view').innerHTML = `<div class="fade">
+    <div class="hero gold">
+      <div class="row between"><span class="cap" style="color:#E9D6A6">TikTok US · Daily Ranking</span>${ico('crown', 'g', true)}</div>
+      <h2 style="font-size:23px;margin-top:8px;line-height:1.2">Finish in the top 99, get paid in points</h2>
+      <div class="lbl" style="margin-top:6px">We watch the board all day. When it resets, points land in your account automatically.</div>
+      <div class="cap mt2" style="color:#E9D6A6">Resets in · 8 PM PT</div>${countHtml(nextReset())}
+      <div class="pay">${RP.map(([a, b]) => `<div><span>${a}</span><b>+${short(b)}</b></div>`).join('')}</div>
+    </div>
+    ${myCard}
+    ${sh('Vizzion on the board', vz.length ? vz.length + ' creator' + (vz.length === 1 ? '' : 's') + ' today' : 'Today')}
+    <div class="card tight">${vz.map(r => brow(r, true)).join('') || empty('crown', 'No Vizzion creators yet today', 'Go LIVE and climb. Anyone in the top 99 when it resets gets paid.')}</div>
+    ${sh('Top 99 right now', bd.at ? 'Updated ' + ago(bd.at) : '')}
+    <div class="card tight brd">${list.map(r => brow(r, ours.has(r.handle))).join('') || empty('crown', 'Board loading', 'The live board fills in within a few minutes.')}
+      ${rows.length > 20 ? `<button class="btn block mt" id="bAll">${showAll ? 'Show top 20' : 'Show all ' + rows.length}</button>` : ''}</div>
+    ${(mine || []).length ? `${sh('Your payouts', '')}<div class="card tight">${mine.map(x => `<div class="li li2"><div><div class="t">#${x.place} · ${dateNice(x.day)}</div><div class="s">${x.status === 'approved' ? (x.proof === 'auto' ? 'Paid automatically' : 'Paid') : x.status === 'pending' ? 'Waiting for your manager' : 'Not approved'}</div></div><span class="ptsTag">${x.status === 'approved' ? '+' + short(x.points) : x.status === 'pending' ? '<span class="chip gold">pending</span>' : '<span class="chip red">rejected</span>'}</span></div>`).join('')}</div>` : ''}
+    ${isStaff() && (pend.data || []).length ? `${sh('Claims to review', (pend.data || []).length + ' waiting')}<div class="card tight">${pend.data.map(x => `<div class="li" style="grid-template-columns:auto minmax(0,1fr)">${avatar(H(x.user_id), 40)}<div><div class="t">@${esc(H(x.user_id))} · #${x.place} on ${dateNice(x.day)}</div><div class="s">+${fmt(rankPts(x.place))} points · sent ${ago(x.created_at)}</div>
+      <div class="row wrap mt" style="gap:6px">${x.proof && x.proof.startsWith('{') ? `<button class="btn xs" data-pv="${esc(JSON.parse(x.proof).path)}">View screenshot</button>` : ''}<button class="btn xs ok" data-ap="${x.id}" data-pl="${x.place}">Approve</button><button class="btn xs" data-ed="${x.id}" data-pl="${x.place}">Change place</button><button class="btn xs no" data-rj="${x.id}">Reject</button></div></div></div>`).join('')}</div>` : ''}
+    ${sh('Paid in the last 14 days', '')}
+    <div class="card tight">${(hist || []).map(x => `<div class="li"><div class="row" style="gap:10px"><div class="rk ${x.place <= 3 ? 'r' + x.place : ''}">${x.place}</div>${avatar(H(x.user_id), 38)}</div><div><div class="t">@${esc(H(x.user_id))}</div><div class="s">${dateNice(x.day)}</div></div><span class="ptsTag">+${short(x.points)}</span></div>`).join('') || empty('crown', 'No payouts yet', 'Be the first Vizzion creator on the board.')}</div>
+    ${S.me.role === 'creator' || isStaff() ? `<details class="card guide"><summary class="row between"><div><h4>Missing a payout?</h4><p>Send a screenshot of your final place</p></div><span class="chev">${I.chev}</span></summary>
+      <div class="mt"><div class="g2"><label class="fld"><span>Day</span><input id="cD" type="date" value="${Vz.today()}" max="${Vz.today()}"></label><label class="fld"><span>Your place</span><input id="cP" type="number" min="1" max="99" placeholder="1–99"></label></div>
+      <label class="fld"><span>Screenshot</span><input id="cF" type="file" accept="image/*"></label>
+      <div class="lbl mb" id="cPv">Pick your place to see the payout.</div>
+      <button class="btn gold block" id="cGo">Send for review</button></div></details>` : ''}
+    <p class="tiny dim" style="text-align:center;margin-top:14px">Board updates every 2 minutes from TikTok's US Daily Ranking. Payouts follow the last update before the reset.</p>
+  </div>`;
+  const v = $('view');
+  const ba = $('bAll'); if (ba) ba.onclick = () => { showAll = !showAll; P.rankings(); };
+  const cp = $('cP'); if (cp) cp.oninput = () => { const p = +cp.value; $('cPv').innerHTML = p >= 1 && p <= 99 ? `Place #${p} pays <b style="color:var(--gold2)">+${fmt(rankPts(p))} points</b>` : 'Pick your place to see the payout.'; };
+  const cg = $('cGo'); if (cg) cg.onclick = async () => {
+    const place = +$('cP').value, day = $('cD').value, file = $('cF').files[0];
+    if (!(place >= 1 && place <= 99)) return toast('Your place must be 1–99');
+    if (!file) return toast('Add a screenshot');
+    cg.disabled = true; cg.textContent = 'Sending…';
+    const path = `${S.me.id}/rank-${day}-${Date.now()}.${(file.name.split('.').pop() || 'png').toLowerCase()}`;
+    const up = await sb.storage.from('proofs').upload(path, file, { upsert: true });
+    if (up.error) { cg.disabled = false; cg.textContent = 'Send for review'; return err(up.error); }
+    const ex = (mine || []).find(x => x.day === day);
+    if (ex && ex.status === 'approved') { cg.disabled = false; cg.textContent = 'Send for review'; return toast('That day is already paid'); }
+    const r = ex ? await sb.from('rank_claims').update({ place, proof: JSON.stringify({ path }), status: 'pending' }).eq('id', ex.id) : await sb.from('rank_claims').insert({ user_id: S.me.id, day, place, proof: JSON.stringify({ path }) });
+    if (r.error) { cg.disabled = false; cg.textContent = 'Send for review'; return err(/duplicate|unique/i.test(r.error.message) ? { message: 'You already claimed that day' } : r.error); }
+    toast('Sent. Your manager will check it.'); P.rankings();
+  };
+  v.querySelectorAll('[data-pv]').forEach(b => b.onclick = async () => { const { data, error } = await sb.storage.from('proofs').createSignedUrl(b.dataset.pv, 300); if (error) return err(error); sheet(`<img src="${esc(data.signedUrl)}" alt="Ranking screenshot" style="width:100%;border-radius:16px"><button class="btn block mt" data-close>Close</button>`); });
+  v.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('review_rank_claim', { p_id: +b.dataset.ap, p_status: 'approved', p_place: +b.dataset.pl }); error ? err(error) : (toast('Approved and paid'), P.rankings()); });
+  v.querySelectorAll('[data-rj]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('review_rank_claim', { p_id: +b.dataset.rj, p_status: 'rejected', p_place: null }); error ? err(error) : (toast('Rejected'), P.rankings()); });
+  v.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => sheet(`<h3>Change the place</h3><label class="fld mt"><span>Correct place (1–99)</span><input id="ep" type="number" min="1" max="99" value="${b.dataset.pl}"></label><button class="btn gold block" id="eGo">Approve with this place</button>`, (el, close) => el.querySelector('#eGo').onclick = async () => { const pl = +el.querySelector('#ep').value; if (!(pl >= 1 && pl <= 99)) return toast('Place must be 1–99'); const { error } = await sb.rpc('review_rank_claim', { p_id: +b.dataset.ed, p_status: 'approved', p_place: pl }); close(); error ? err(error) : (toast('Approved and paid'), P.rankings()); }));
+  v.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => isStaff() && go('creator/' + b.dataset.hc));
+};
+function brow(r, ours) {
+  const img = r.avatar_url ? `<img class="av" src="${esc(r.avatar_url)}" alt="" loading="lazy" style="width:38px;height:38px" onerror="this.style.visibility='hidden'">` : avatar(r.handle, 38);
+  return `<div class="li${ours ? ' me' : ''}${ours && isStaff() ? ' click' : ''}"${ours ? ` data-hc="${esc(r.handle)}"` : ''}><div class="row" style="gap:10px"><div class="rk ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>${img}</div>
+    <div><div class="t">${esc(r.nickname || '@' + r.handle)}${r.is_live ? ' <span class="livepill">LIVE</span>' : ''}</div><div class="s">@${esc(r.handle)}${ours ? ' · <b style="color:var(--blue2)">Vizzion</b>' : ''}</div></div>
+    <div style="text-align:right"><div class="num">${short(r.score)}</div><div class="tiny" style="color:var(--gold2)">+${short(rankPts(r.rank))}</div></div></div>`;
+}
+
+/* ---------- small cards used on other pages ---------- */
+async function lastRecapHtml(h) {
+  const [streams, bd] = await Promise.all([streamsFor(h, 6), boardNow()]);
+  const live = streams.find(s => !s.ended_at), last = streams.find(s => s.ended_at);
+  const place = bd.rows.find(r => r.handle === h);
+  let html = '';
+  if (live) html += `<div class="card recap on click" data-go3="recaps"><div class="row between"><div class="cap"><span class="livepill">LIVE</span> You're LIVE · ${dur(live.duration_secs)}</div><span class="muted">${I.chev}</span></div>
+      <div class="row" style="gap:10px;align-items:baseline;margin-top:8px"><span class="rv">${fmt(live.diamonds)}</span><span class="lbl">diamonds so far${live.battles ? ' · battles ' + live.wins + '–' + (live.battles - live.wins) : ''}</span></div></div>`;
+  else if (last) html += `<div class="card click" data-go3="recaps"><div class="row between"><div class="cap">Last LIVE · ${dateNice(last.started_at)}</div><span class="muted">${I.chev}</span></div>
+      <div class="row" style="gap:10px;align-items:baseline;margin-top:8px"><span class="rv">${fmt(last.diamonds)}</span><span class="lbl">diamonds in ${dur(last.duration_secs)}</span></div>
+      <div class="row wrap mt" style="gap:6px">${last.battles ? `<span class="chip">${I.battle} ${last.wins}–${last.battles - last.wins}</span>` : ''}${last.top_gifter ? `<span class="chip violet">${I.crown} @${esc(last.top_gifter)}</span>` : ''}<span class="chip blue">See recap</span></div></div>`;
+  if (place) html += `<div class="annbar" data-go3="rankings" style="border-color:rgba(245,196,81,.4);background:linear-gradient(90deg,rgba(245,196,81,.16),rgba(245,196,81,.03))">${ico('crown', 'g')}<div style="flex:1;min-width:0"><div class="cap" style="color:#E9D6A6">TikTok Daily Ranking</div><div class="t">You're #${place.rank} right now · +${short(rankPts(place.rank))} if you hold it</div></div><span class="muted">${I.chev}</span></div>`;
+  return html;
+}
+const wire3 = el => el.querySelectorAll('[data-go3]').forEach(b => b.onclick = () => go(b.dataset.go3));
+
+ui.ttBlock = async (h, el) => {
+  const [streams, tg] = await Promise.all([streamsFor(h, 6), sb.from('top_gifters').select('*').eq('handle', h).order('diamonds', { ascending: false }).limit(5)]);
+  const live = streams.find(s => !s.ended_at), done = streams.filter(s => s.ended_at);
+  const phs = done.map(perHour).filter(Boolean), avgPH = phs.length ? Math.round(phs.reduce((a, b) => a + b, 0) / phs.length) : 0;
+  el.innerHTML = `${isLive(h) ? `<a class="annbar" href="${watch(h)}" target="_blank" rel="noopener" style="border-color:rgba(255,59,107,.45);background:linear-gradient(90deg,rgba(255,59,107,.18),rgba(255,59,107,.03))">${ico('live', 'r')}<div style="flex:1;min-width:0"><div class="cap" style="color:#FF9AB2">LIVE now${live ? ' · ' + dur(live.duration_secs) : ''}</div><div class="t">${live ? fmt(live.diamonds) + ' diamonds so far' : 'Watch on TikTok'}</div></div><span class="muted">${I.ext}</span></a>` : ''}
+    <div id="ttB"></div>
+    ${sh('LIVE recaps', done.length ? '' : 'After their next tracked LIVE', done.length ? `<button class="btn xs" data-go3="recaps/${esc(h)}">All</button>` : '')}
+    ${done.slice(0, 2).map(s => recapCard(s, avgPH)).join('') || `<div class="card">${empty('live', 'No recaps yet', 'Recaps appear a few minutes after each stream ends.')}</div>`}
+    ${(tg.data || []).length ? `<div class="card"><div class="chead"><h3>Top gifters · 30 days</h3><button class="btn xs" data-go3="gifters/${esc(h)}">All</button></div>${tg.data.map((g, i) => `<div class="li"><div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div><div class="t">@${esc(g.gifter)}</div><div class="s">${esc(g.display_name || '')}</div></div><span class="num" style="color:var(--blue2)">${short(g.diamonds)}</span></div>`).join('')}</div>` : ''}`;
+  wire3(el);
+  el.querySelectorAll('[data-room]').forEach(c => c.onclick = () => go('recaps/' + h));
+  ui.ttBattles(h, el.querySelector('#ttB'));
+};
+
+/* ---------- hook into existing pages ---------- */
+const wrap = (name, after) => { const old = P[name]; if (!old) return; P[name] = async (arg) => { const r = S.route; await old(arg); if (S.route !== r) return; try { await after(arg, r); } catch (e) { console.error(e); } }; };
+
+wrap('home', async (_, r) => {
+  const hero = $('view').querySelector('.fade > .hero'); if (!hero) return;
+  const html = await lastRecapHtml(myH()); if (S.route !== r || !html) return;
+  const box = document.createElement('div'); box.innerHTML = html; wire3(box);
+  hero.parentNode.insertBefore(box, hero);
+});
+wrap('battles', async (_, r) => {
+  const top = $('view').querySelector('.fade'); if (!top || S.me.role !== 'creator' && !S.preview) return;
+  const box = document.createElement('div'); top.insertBefore(box, top.firstChild);
+  await ui.ttBattles(myH(), box, { n: 3 });
+  if (S.route === r) box.insertAdjacentHTML('beforeend', '<div class="cap mb" style="margin-top:6px">Vizzion battles</div>');
+});
+wrap('creator', async (h, r) => {
+  h = String(h || '').toLowerCase();
+  const g3 = $('view').querySelector('.fade > .g3'); if (!g3) return;
+  const box = document.createElement('div'); g3.parentNode.insertBefore(box, g3.nextSibling);
+  await ui.ttBlock(h, box);
+});
+wrap('fan', async (_, r) => {
+  const cr = (await people())[S.me.supporting]; if (!cr) return;
+  const h = String(cr.tiktok_handle).toLowerCase();
+  await Vz.loadLive(); if (S.route !== r) return;
+  const btn = $('view').querySelector('.hero a.btn.fest');
+  if (isLive(h) && btn) { btn.innerHTML = I.live + ' LIVE now · Watch'; btn.insertAdjacentHTML('beforebegin', '<div class="mt"><span class="livepill">LIVE NOW</span></div>'); }
+});
+
+/* refresh LIVE status every minute while the app is open */
+setInterval(() => { if (S.me && document.visibilityState === 'visible') Vz.loadLive(); }, 60000);
+})();

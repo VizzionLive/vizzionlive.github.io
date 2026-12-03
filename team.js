@@ -42,12 +42,13 @@ P.team = async () => {
     sb.from('support_requests').select('id', { count: 'exact', head: true }).eq('status', 'open')]);
   if (error) { $('view').innerHTML = `<div class="card">${empty('help', 'Could not load your team', error.message)}</div>`; return; }
   const all = (data || []).map(enrich);
+  all.forEach(r => { const lv = (S.live || {})[r.handle]; r.liveNow = !!(lv && lv.is_live); });
   all.forEach(r => { if (r.avatar_url) S.avatars[r.handle] = r.avatar_url; });
   const groups = [...new Set(all.map(r => r.group_name).filter(Boolean))].sort();
   let rows = tGroup === 'All' ? all : all.filter(r => r.group_name === tGroup);
-  const tot = rows.reduce((a, r) => (a.d += r.cur_diamonds, a.m += r.cur_minutes, a.l += r.last_diamonds, a.live += r.today_minutes > 0 ? 1 : 0, a.app += r.onApp ? 1 : 0, a.att += r.flags.length ? 1 : 0, a), { d: 0, m: 0, l: 0, live: 0, app: 0, att: 0 });
+  const tot = rows.reduce((a, r) => (a.d += r.cur_diamonds, a.m += r.cur_minutes, a.l += r.last_diamonds, a.live += r.liveNow ? 1 : 0, a.app += r.onApp ? 1 : 0, a.att += r.flags.length ? 1 : 0, a), { d: 0, m: 0, l: 0, live: 0, app: 0, att: 0 });
   const lastAt = tot.l / dLast() * dN(), tDelta = lastAt ? Math.round((tot.d / lastAt - 1) * 100) : null;
-  const view = tFilter === 'live' ? rows.filter(r => r.today_minutes > 0) : tFilter === 'att' ? rows.filter(r => r.flags.length) : tFilter === 'off' ? rows.filter(r => !r.onApp) : rows;
+  const view = tFilter === 'live' ? rows.filter(r => r.liveNow) : tFilter === 'att' ? rows.filter(r => r.flags.length) : tFilter === 'off' ? rows.filter(r => !r.onApp) : rows;
   const key = { d: r => r.cur_diamonds, h: r => r.cur_minutes, v: r => r.cur_days, t: r => r.today_diamonds }[tSort];
   view.sort((a, b) => key(b) - key(a));
   const review = (pf.count || 0) + (rc.count || 0);
@@ -56,7 +57,7 @@ P.team = async () => {
       <div class="row between"><span class="cap" style="color:#B3C5EE">${isAdmin() ? 'All Vizzion creators' : 'Your team'} · ${monthName(monthKey(0))}</span>${tDelta != null ? `<span class="delta ${tDelta >= 0 ? 'up' : 'down'}">${tDelta >= 0 ? '▲' : '▼'} ${Math.abs(tDelta)}% vs pace</span>` : ''}</div>
       <div class="big" style="margin:8px 0 6px">${fmt(tot.d)}</div>
       <div class="lbl">team diamonds this month · ≈ ${usd(tot.d)}</div>
-      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${rows.length} creators</span><span class="chip">${tot.app} on the app</span><span class="chip green">${I.live} ${tot.live} LIVE today</span><span class="chip">${hh(tot.m)} LIVE</span></div>
+      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${rows.length} creators</span><span class="chip">${tot.app} on the app</span><span class="chip green">${I.live} ${tot.live} LIVE now</span><span class="chip">${hh(tot.m)} LIVE</span></div>
     </div>
     <div class="menu mb">
       <button data-act="announce">${ico('mega', 'b')}Message team</button>
@@ -68,8 +69,8 @@ P.team = async () => {
     <div class="seg full mb">${[['all', 'All ' + rows.length], ['live', 'LIVE ' + tot.live], ['att', 'Alerts ' + tot.att], ['off', 'Off app']].map(([k, l]) => `<button data-f="${k}" class="${k === tFilter ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="row mb" style="gap:8px"><input class="inp" id="tq" placeholder="Search @creator" style="flex:1"><select class="inp" id="ts" style="width:auto">${[['d', 'Diamonds'], ['t', 'Today'], ['h', 'Hours'], ['v', 'Valid days']].map(([k, l]) => `<option value="${k}" ${k === tSort ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="card tight">${view.map((r, i) => `<div class="li click" data-c="${esc(r.handle)}" data-q="${esc(r.handle + ' ' + (r.display_name || ''))}">
-      <div class="row" style="gap:10px"><div class="rk ${i < 3 && tFilter === 'all' ? 'r' + (i + 1) : ''}">${i + 1}</div><span style="position:relative">${avatar(r.handle, 42)}${r.today_minutes > 0 ? '<span style="position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#4ADE9B;box-shadow:0 0 0 2px #0C1120"></span>' : ''}</span></div>
-      <div><div class="t">@${esc(r.handle)}</div><div class="s" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px">${tierTag(r.tier, true)}${r.onApp ? '' : '<span class="chip" style="height:20px;font-size:10.5px;padding:0 7px">Not on app</span>'}${r.flags.slice(0, 1).map(f => `<span class="chip red" style="height:20px;font-size:10.5px;padding:0 7px">${esc(f)}</span>`).join('')}</div>
+      <div class="row" style="gap:10px"><div class="rk ${i < 3 && tFilter === 'all' ? 'r' + (i + 1) : ''}">${i + 1}</div><span style="position:relative">${avatar(r.handle, 42)}${r.liveNow ? '<span style="position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;background:#FF3B6B;box-shadow:0 0 0 2px #0C1120"></span>' : r.today_minutes > 0 ? '<span style="position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#4ADE9B;box-shadow:0 0 0 2px #0C1120"></span>' : ''}</span></div>
+      <div><div class="t">@${esc(r.handle)}${r.liveNow ? ' <span class="livepill">LIVE</span>' : ''}</div><div class="s" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px">${tierTag(r.tier, true)}${r.onApp ? '' : '<span class="chip" style="height:20px;font-size:10.5px;padding:0 7px">Not on app</span>'}${r.flags.slice(0, 1).map(f => `<span class="chip red" style="height:20px;font-size:10.5px;padding:0 7px">${esc(f)}</span>`).join('')}</div>
         <div class="tiny dim" style="margin-top:4px">${hh(r.cur_minutes)} · ${r.cur_days} days · ${r.since == null ? 'never LIVE' : r.since === 0 ? 'LIVE today' : 'last LIVE ' + r.since + 'd ago'}</div></div>
       <div style="text-align:right"><div class="num">${tSort === 't' ? short(r.today_diamonds) : tSort === 'h' ? hh(r.cur_minutes) : tSort === 'v' ? r.cur_days + 'd' : short(r.cur_diamonds)}</div>${r.delta != null ? `<div class="tiny ${r.delta >= 0 ? 'up' : 'down'}">${r.delta >= 0 ? '▲' : '▼'}${Math.abs(r.delta)}%</div>` : ''}</div>
     </div>`).join('') || empty('users', 'No one here', tFilter === 'att' ? 'Everyone is on track.' : 'Creators in your Backstage group show up here.')}</div>
