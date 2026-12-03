@@ -11,7 +11,7 @@ function enrich(r) {
   const pace = n ? Math.round(r.cur_diamonds / n * dIn()) : 0, lastAt = r.last_diamonds / dLast() * n;
   const delta = lastAt ? Math.round((r.cur_diamonds / lastAt - 1) * 100) : null, since = daysAgo(r.last_live);
   const flags = [];
-  if (since == null || since >= 3) flags.push(since == null ? 'No LIVE yet' : 'No LIVE in ' + since + 'd');
+  if (since != null ? since >= 3 : (r.cur_days === 0 && n >= 3)) flags.push(since == null ? 'No LIVE this month' : 'No LIVE in ' + since + 'd');
   if (n >= 5 && r.cur_days < Math.floor(n * 0.5)) flags.push('Behind on valid days');
   if (n >= 5 && delta != null && delta <= -30) flags.push('Down ' + Math.abs(delta) + '%');
   return { ...r, tier: tier.name, pace, delta, since, flags, onApp: r.app_status === 'approved' };
@@ -35,6 +35,7 @@ ui.wireManagerCard = (root, ppl) => {
 let tFilter = 'all', tSort = 'd', tGroup = 'All';
 P.team = async () => {
   if (!isStaff()) return go('home');
+  setTitle(isAdmin() ? 'All creators' : 'My creators');
   const [{ data, error }, ppl, pf, rc, sp] = await Promise.all([sb.rpc('team_overview'), people(),
     sb.from('task_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     sb.from('rank_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
@@ -64,7 +65,7 @@ P.team = async () => {
     </div>
     ${sp.count ? `<div class="annbar" data-act="support">${ico('help', 'b')}<div style="flex:1"><div class="t">${sp.count} open support request${sp.count === 1 ? '' : 's'}</div><div class="lbl">From your creators</div></div><span class="muted">${I.chev}</span></div>` : ''}
     ${isAdmin() && groups.length > 1 ? `<div class="chips mb">${['All', ...groups].map(g => `<button data-g="${esc(g)}" class="${g === tGroup ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>` : ''}
-    <div class="seg full mb">${[['all', 'All · ' + rows.length], ['live', 'LIVE today'], ['att', 'Attention · ' + tot.att], ['off', 'Not on app']].map(([k, l]) => `<button data-f="${k}" class="${k === tFilter ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="seg full mb">${[['all', 'All ' + rows.length], ['live', 'LIVE ' + tot.live], ['att', 'Alerts ' + tot.att], ['off', 'Off app']].map(([k, l]) => `<button data-f="${k}" class="${k === tFilter ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="row mb" style="gap:8px"><input class="inp" id="tq" placeholder="Search @creator" style="flex:1"><select class="inp" id="ts" style="width:auto">${[['d', 'Diamonds'], ['t', 'Today'], ['h', 'Hours'], ['v', 'Valid days']].map(([k, l]) => `<option value="${k}" ${k === tSort ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="card tight">${view.map((r, i) => `<div class="li click" data-c="${esc(r.handle)}" data-q="${esc(r.handle + ' ' + (r.display_name || ''))}">
       <div class="row" style="gap:10px"><div class="rk ${i < 3 && tFilter === 'all' ? 'r' + (i + 1) : ''}">${i + 1}</div><span style="position:relative">${avatar(r.handle, 42)}${r.today_minutes > 0 ? '<span style="position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#4ADE9B;box-shadow:0 0 0 2px #0C1120"></span>' : ''}</span></div>
