@@ -32,7 +32,7 @@ function showPopup(p) {
     <button class="popx" aria-label="Close">${I.x}</button>
     <div class="popart">${isT ? `<div class="popicon">${I.trophy}</div><div class="popburst"></div>` : `<div class="popicon">${I.mega}</div>`}</div>
     <div class="popbody">
-      <div class="popcap">${isT ? 'New tournament' : 'Announcement'}</div>
+      <div class="popcap">${isT ? 'New tournament' : 'Announcement' + (p.at ? ' · ' + ago(p.at) : '')}</div>
       <h2>${esc(p.title)}</h2>
       ${p.body ? `<p>${esc(p.body)}</p>` : ''}
       ${isT ? `<div class="popinfo">
@@ -41,6 +41,7 @@ function showPopup(p) {
         ${p.division ? `<div>${I.users}<span>Divisions</span><b>${esc(p.division)}</b></div>` : ''}
         ${elig ? `<div>${I.target}<span>Who can join</span><b>${elig}</b></div>` : ''}
         ${p.join_points ? `<div>${I.coin}<span>Just for joining</span><b>+${fmt(p.join_points)} points</b></div>` : ''}
+        ${p.champion_points ? `<div>${I.crown || I.trophy}<span>Champion gets</span><b>+${fmt(p.champion_points)} points</b></div>` : ''}
         <div>${I.fire}<span>Joined so far</span><b>${fmt(p.entries || 0)} creator${p.entries === 1 ? '' : 's'}</b></div>
       </div>
       ${closes ? `<div class="popcap" style="margin-top:14px">Sign-ups close in</div>${countHtml(closes)}` : ''}` : ''}
@@ -127,14 +128,15 @@ P.hq = async () => {
   const lastAt = lastM / lastIn * dN, delta = lastAt ? Math.round((month / lastAt - 1) * 100) : null, pace = dN ? Math.round(month / dN * dIn) : 0;
   const daysAgo = d => d ? Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 86400000) : null;
   const active7 = T.filter(r => { const a = daysAgo(r.last_live); return a != null && a <= 7; }).length;
+  const onApp = T.filter(r => r.app_status === 'approved').length;
   const flags = T.map(r => {
     const since = daysAgo(r.last_live), lastPace = r.last_diamonds / lastIn * dN, dl = lastPace ? Math.round((r.cur_diamonds / lastPace - 1) * 100) : null, f = [];
     if (since == null ? dN >= 3 && r.cur_days === 0 : since >= 3) f.push([since == null ? 'No LIVE this month' : `No LIVE in ${since} days`, 3]);
     if (dN >= 5 && dl != null && dl <= -30 && r.last_diamonds > 20000) f.push([`Down ${Math.abs(dl)}% vs last month`, 2]);
     if (dN >= 5 && r.cur_days < Math.floor(dN * 0.4)) f.push(['Behind on valid days', 1]);
-    if (r.app_status !== 'approved') f.push(['Not on the app yet', 0]);
+    if (onApp && r.app_status !== 'approved') f.push(['Not on the app yet', 0]);
     return { ...r, f, w: f.reduce((a, x) => a + x[1], 0) + (r.last_diamonds > 100000 ? 2 : 0) };
-  }).filter(r => r.f.length).sort((a, b) => b.w - a.w);
+  }).filter(r => r.f.some(x => x[1] > 0)).sort((a, b) => b.w - a.w);
   const byDay = {}; (days || []).filter(d => mine.has(d.handle)).forEach(d => byDay[d.day] = (byDay[d.day] || 0) + (d.diamonds || 0));
   const dkeys = Array.from({ length: dIn }, (_, i) => `${cm}-${String(i + 1).padStart(2, '0')}`), dmax = Math.max(1, ...dkeys.map(k => byDay[k] || 0));
   const bestDay = dkeys.reduce((b, k) => (byDay[k] || 0) > (byDay[b] || 0) ? k : b, dkeys[0]);
@@ -152,7 +154,7 @@ P.hq = async () => {
       <div class="row between"><span class="cap" style="color:#B3C5EE">${Vz.greet()}, ${esc(name)} · ${isAdmin() ? 'All of Vizzion' : esc(S.me.manager_group || 'Your team')}</span>${delta != null ? `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs pace</span>` : ''}</div>
       <div class="big" style="margin:8px 0 6px">${fmt(month)}</div>
       <div class="lbl">team diamonds in ${monthName(cm)} · on pace for ${short(pace)} · ≈ ${Vz.usd(month)}</div>
-      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${T.length} creators</span><span class="chip ${live.length ? 'live' : ''}">${I.live} ${live.length} LIVE now</span><span class="chip">${active7} active this week</span><span class="chip">${T.filter(r => r.app_status === 'approved').length} on the app</span></div>
+      <div class="row wrap mt" style="gap:6px"><span class="chip blue">${T.length} creators</span><span class="chip ${live.length ? 'live' : ''}">${I.live} ${live.length} LIVE now</span><span class="chip">${active7} active this week</span><span class="chip">${onApp} on the app</span></div>
     </div>
     <div class="qa">
       <button data-go6="scout">${ico('target', 'o')}<b>Scout</b><span>Find creators</span></button>
@@ -186,8 +188,8 @@ P.hq = async () => {
       <div class="row mt" style="gap:8px"><button class="btn sm" style="flex:1" id="hqLink">${I.link} Copy my invite link</button><button class="btn sm primary" style="flex:1" data-go6="scout">${I.target} Find creators</button></div>
     </div>
     ${mb.length ? `${sh('Manager leaderboard', monthName(cm) + ' · team diamonds')}<div class="card tight">${mb.map((m, i) => `<div class="li ${m.manager_id === S.me.id ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>${avatar(m.handle, 38, m.avatar_url)}</div>
-      <div><div class="t">${esc(m.display_name || '@' + m.handle)}</div><div class="s">${esc(m.manager_group || '–')} · ${m.creators} creators · ${m.live_now} LIVE · ${m.recruits_month} recruited</div></div>
-      <div style="text-align:right"><div class="num">${short(m.month_diamonds)}</div>${m.last_month_diamonds ? `<div class="tiny ${m.month_diamonds / Math.max(1, m.last_month_diamonds / lastIn * dN) >= 1 ? 'up' : 'down'}">${Math.round((m.month_diamonds / Math.max(1, m.last_month_diamonds / lastIn * dN) - 1) * 100)}% pace</div>` : ''}</div></div>`).join('')}</div>` : ''}
+      <div><div class="t">${esc(m.display_name || '@' + m.handle)}</div><div class="s">${m.manager_group && m.manager_group !== m.display_name ? esc(m.manager_group) + ' · ' : ''}${m.creators} creators · ${m.live_now} LIVE · ${m.recruits_month} recruited</div></div>
+      <div style="text-align:right"><div class="num">${short(m.month_diamonds)}</div>${m.last_month_diamonds ? (() => { const pc = Math.round((m.month_diamonds / Math.max(1, m.last_month_diamonds / lastIn * dN) - 1) * 100); return `<div class="tiny ${pc >= 0 ? 'up' : 'down'}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)}% vs pace</div>`; })() : ''}</div></div>`).join('')}</div>` : ''}
     <div class="card"><div class="chead"><h3>Tier mix</h3><span class="lbl">based on last month</span></div>
       <div class="tmix">${S.tiers.slice().reverse().map(t => `<div><span>${tierTag(t.name, true)}</span><i style="width:${Math.round((tiers[t.name] || 0) / Math.max(1, T.length) * 100)}%"></i><b>${tiers[t.name] || 0}</b></div>`).join('')}</div></div>
   </div>`;
@@ -202,10 +204,11 @@ P.hq = async () => {
    SCOUT: browse TikTok's boards to find creators to recruit
    ===================================================================== */
 let scSrc = 'league', scLeague = 'C1', scLive = false, scHide = true, scQ = '', scPage = 1, scRows = [];
-const SOURCES = [['league', 'Leagues', 'medal'], ['earners', 'Top earners', 'dia'], ['climbers', 'Climbing', 'rocket'], ['dropped', 'Just dropped', 'target'], ['free', 'Free agents', 'star']];
+const SOURCES = [['league', 'Leagues', 'medal'], ['daily', 'Daily top 99', 'crown'], ['earners', 'Top earners', 'dia'], ['climbers', 'Climbing', 'rocket'], ['dropped', 'Just dropped', 'target'], ['free', 'Free agents', 'star']];
 const SRC_TIP = {
   league: 'Every TikTok LIVE creator is in a weekly league from D5 up to A1. Each board shows the top 99. C and D leagues are full of growing creators who are easier to sign.',
-  earners: 'US creators ranked by estimated LIVE earnings in the last 30 days, from tik.tools tracking.',
+  daily: 'TikTok\'s US Daily Ranking right now, live. It resets every night at 11 PM ET, so anyone on here is having a big day.',
+  earners: 'US creators ranked by estimated LIVE earnings over the last 30 days, tracked by tik.tools. Great for finding proven earners who aren\'t with an agency.',
   climbers: 'Creators moving up TikTok\'s US Daily Ranking right now. Catch them while they\'re hot.',
   dropped: 'Creators who just fell off their league board. They\'re often looking for help to get back up.',
   free: 'Creators tik.tools lists as possible agency candidates. Double-check in Backstage before you invite.'
@@ -214,6 +217,10 @@ async function scoutLoad() {
   if (scSrc === 'league') {
     const d = await tt('webcast/leaderboard/league_divisions', { region: 'US+', league: scLeague });
     return (d.entries || []).map(e => ({ h: String(e.unique_id || '').toLowerCase(), nick: e.nickname, league: e.league || scLeague, score: e.score, live: !!e.is_live, rank: e.rank, metric: short(e.score) + ' pts' }));
+  }
+  if (scSrc === 'daily') {
+    const d = await tt('webcast/leaderboard', { region: 'US+' }, 2 * 60 * 1000);
+    return (d.entries || []).map(e => ({ h: String(e.unique_id || '').toLowerCase(), nick: e.nickname, img: e.avatar, live: !!e.is_live, rank: e.rank, score: e.score, metric: short(e.score) + ' today' }));
   }
   if (scSrc === 'earners') {
     const d = await tt('webcast/creator_digest', { region: 'US+', page: scPage, limit: 50 });
@@ -225,7 +232,7 @@ async function scoutLoad() {
   }
   if (scSrc === 'dropped') {
     const d = await tt('webcast/league_dropouts', { region: 'US+', hours: 48, limit: 200 });
-    return (d.dropouts || []).map(e => ({ h: String(e.unique_id || '').toLowerCase(), nick: e.nickname, league: e.league, score: e.last_score, metric: short(e.last_score) + ' pts', sub: 'dropped ' + ago(String(e.dropped_at).replace(' ', 'T') + 'Z') + ' · ' + short(e.diamonds_to_reenter) + ' to get back' }));
+    return (d.dropouts || []).map(e => ({ h: String(e.unique_id || '').toLowerCase(), nick: e.nickname, league: e.league, score: e.last_score, metric: short(e.last_score) + ' pts', sub: 'dropped ' + ago(String(e.dropped_at).replace(' ', 'T') + 'Z') + ' ago · needs ' + short(e.diamonds_to_reenter) + ' to get back on' }));
   }
   const d = await tt('webcast/eligible_creators', { region: 'US+', page: scPage, limit: 100 });
   return (d.results || []).map(e => ({ h: String(e.username || '').toLowerCase(), league: e.current_league, score: e.current_snapshot_score, metric: short(e.current_snapshot_score) + ' pts', bs: e.backstage }));
@@ -254,7 +261,7 @@ P.scout = async () => {
     ${loadErr ? `<div class="card">${empty('help', 'Could not load this board', loadErr)}</div>` : `
     <div class="lbl mb" style="margin-left:4px">${list.length} creator${list.length === 1 ? '' : 's'}${scHide ? ' · hiding Vizzion and claimed' : ''}</div>
     <div class="card tight">${list.map(r => { const p = pm[r.h], mine = p && p.owner === S.me.id; return `<div class="li click" data-pv="${esc(r.h)}"><div class="row" style="gap:10px">${r.rank ? `<div class="rk ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>` : ''}${r.img ? `<img class="av" src="${esc(r.img)}" alt="" loading="lazy" style="width:40px;height:40px" onerror="this.style.visibility='hidden'">` : avatar(r.h, 40)}</div>
-      <div><div class="t">${esc(r.nick || '@' + r.h)}${r.live ? ' <span class="livepill">LIVE</span>' : ''}</div><div class="s">@${esc(r.h)}${r.sub ? ' · ' + esc(r.sub) : ''}</div>
+      <div><div class="t">${esc(r.nick || '@' + r.h)}${r.live ? ' <span class="livepill">LIVE</span>' : ''}</div><div class="s">${[r.nick ? '@' + esc(r.h) : '', r.sub ? esc(r.sub) : ''].filter(Boolean).join(' · ')}</div>
         <div class="row wrap" style="gap:5px;margin-top:4px">${lgChip(r.league)}${ours(r.h) ? '<span class="chip blue" style="height:22px;font-size:11px">Vizzion</span>' : ''}${p ? `<span class="chip ${mine ? 'violet' : ''}" style="height:22px;font-size:11px">${mine ? 'In your pipeline · ' + stageLbl(p.stage) : 'Claimed · ' + esc(own(p.owner))}</span>` : ''}${r.bs && r.bs !== 'unchecked' ? `<span class="chip ${r.bs === 'eligible' ? 'green' : r.bs === 'ineligible' ? 'red' : ''}" style="height:22px;font-size:11px">${esc(r.bs.replace('_', ' '))}</span>` : ''}</div></div>
       <div style="text-align:right"><div class="num">${esc(r.metric || '')}</div>${!p && !ours(r.h) ? `<button class="btn xs primary mt" data-add="${esc(r.h)}">${I.plus} Add</button>` : ''}</div></div>`; }).join('') || empty('target', 'Nobody here', scHide ? 'Everyone on this board is already with Vizzion or claimed. Try another league.' : 'Try another board.')}</div>
     ${['earners', 'free'].includes(scSrc) ? `<div class="row" style="gap:8px">${scPage > 1 ? '<button class="btn" style="flex:1" id="scPrev">Previous</button>' : ''}<button class="btn" style="flex:1" id="scNext">Next page</button></div>` : ''}`}
@@ -360,7 +367,7 @@ async function prospectSheet(id) {
     ${can ? '<button class="btn primary block" id="psSave">Save</button>' : ''}
     <div class="g3 mt"><a class="btn sm" href="${tiktok(p.handle)}" target="_blank" rel="noopener">${I.ext} TikTok</a><button class="btn sm" id="psCopy">${I.copy} DM</button><button class="btn sm" id="psLink">${I.link} Invite</button></div>
     <div class="cap" style="margin:18px 0 8px">History</div>
-    <div class="tline">${(ev || []).map(e => `<div><i></i><div><b>${esc(e.kind === 'stage' ? 'Moved: ' + e.body : e.kind === 'added' ? 'Added from ' + e.body : e.kind === 'joined' ? 'Joined · ' + e.body : e.kind === 'note' ? 'Note' : e.body || e.kind)}</b><span>${ago(e.created_at)}${e.actor && ppl[e.actor] ? ' · ' + esc(ppl[e.actor].display_name || '@' + ppl[e.actor].tiktok_handle) : ''}</span>${e.kind === 'note' && e.body ? `<p>${esc(e.body)}</p>` : ''}</div></div>`).join('') || '<div class="lbl">No history yet</div>'}</div>
+    <div class="tline">${(ev || []).map(e => `<div><i></i><div><b>${esc(e.kind === 'stage' ? 'Moved: ' + String(e.body || '').replace(/\b(new|contacted|talking|invited|joined|passed)\b/g, m => stageLbl(m)) : e.kind === 'added' ? 'Added from ' + e.body : e.kind === 'joined' ? 'Joined · ' + e.body : e.kind === 'note' ? 'Note' : e.body || e.kind)}</b><span>${ago(e.created_at)}${e.actor && ppl[e.actor] ? ' · ' + esc(ppl[e.actor].display_name || '@' + ppl[e.actor].tiktok_handle) : ''}</span>${e.kind === 'note' && e.body ? `<p>${esc(e.body)}</p>` : ''}</div></div>`).join('') || '<div class="lbl">No history yet</div>'}</div>
     ${can ? `<button class="btn no block mt" id="psDel">Remove from pipeline</button>` : ''}`, (el, close) => {
     let stage = p.stage;
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { stage = b.dataset.s; el.querySelectorAll('[data-s]').forEach(x => x.className = x.dataset.s === stage ? 'on ' + stage : ''); });
@@ -399,7 +406,7 @@ P.scripts = async () => {
   setTitle('DM scripts');
   const list = await scripts();
   $('view').innerHTML = `<div class="fade">
-    <div class="hero violet"><div class="cap" style="color:#C9B8FF">Recruiting playbook</div><h2 style="font-size:21px;margin-top:6px">Messages that get replies</h2><p class="lbl" style="margin:6px 0 0">Tap to copy. {name} and your invite link fill in for you.</p></div>
+    <div class="hero violet"><div class="cap" style="color:#C9B8FF">Recruiting playbook</div><h2 style="font-size:21px;margin-top:6px">Messages that get replies</h2><p class="lbl" style="margin:6px 0 0">Tap Copy and paste into TikTok DMs. Your name and invite link fill in for you.</p></div>
     <div class="card"><div class="chead"><div><h3>Your invite link</h3><div class="lbl">Creators who sign up with it join your team</div></div>${ico('link', 'gr')}</div><div class="inp" style="font-size:12.5px;word-break:break-all;height:auto;padding:10px 12px">${esc(inviteLink())}</div><div class="g2 mt"><button class="btn" id="slCopy">${I.copy} Copy</button><button class="btn" id="slQr">${I.qr} QR code</button></div></div>
     ${list.map((s, i) => `<div class="card script"><div class="row between"><div><div class="cap">${i + 1} · ${esc(s.when || '')}</div><h3 style="margin-top:4px">${esc(s.title)}</h3></div><button class="btn sm primary" data-cp="${i}">${I.copy} Copy</button></div><p>${esc(fill(s.body, { name: 'Sam' })).replace(/\n/g, '<br>')}</p></div>`).join('')}
     ${isAdmin() ? `<button class="btn block" id="slEdit">${I.gear} Edit scripts for the whole team</button>` : ''}

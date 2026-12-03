@@ -634,7 +634,8 @@ button:active,.click:active,.card.click:active{transform:scale(.97)}
 .lgchips button.teal.on{background:rgba(69,217,211,.2);border-color:rgba(69,217,211,.55);color:#B5F4F0}
 .lgchips button.dim.on{background:rgba(142,155,184,.2);border-color:rgba(142,155,184,.5);color:var(--ink)}
 .pfun{display:flex;align-items:center;gap:4px;margin-top:12px}
-.pfun>i{font-style:normal;color:rgba(255,255,255,.35);font-size:18px}
+.pfun>i{font-style:normal;color:rgba(255,255,255,.35);font-size:16px}
+@media(max-width:420px){.pfun{gap:3px}.pfun>i{display:none}.pfun b{font-size:19px}.pfun span{font-size:10px}}
 .pfun div{flex:1;text-align:center;padding:10px 2px;border-radius:14px;background:rgba(255,255,255,.06);cursor:pointer;border:1px solid transparent}
 .pfun div.on{border-color:rgba(201,184,255,.6);background:rgba(169,139,255,.18)}
 .pfun b{display:block;font:700 22px var(--hd)}.pfun span{font-size:10.5px;color:#D8C9FF}

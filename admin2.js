@@ -18,15 +18,16 @@ T.tourn = async function tourn() {
     <div class="g2"><label class="fld"><span>Points for playing</span><input id="njp" type="number" min="0" value="${t?.join_points ?? 0}"></label><label class="fld"><span>Points for champion</span><input id="ncp" type="number" min="0" value="${t?.champion_points ?? 0}"></label></div>
     <label class="fld"><span>About</span><textarea id="nd">${esc(t?.description || '')}</textarea></label>
     <label class="fld"><span>Rules</span><textarea id="nr">${esc(t?.rules || '')}</textarea></label>
+    <label class="toggle"><input type="checkbox" id="npop" ${t ? (t.popup !== false ? 'checked' : '') : 'checked'}> Pop up on creators' screens with a Join button</label>
     <label class="fld"><span>Status</span><select id="nst"><option ${t?.status !== 'closed' ? 'selected' : ''}>open</option><option ${t?.status === 'closed' ? 'selected' : ''}>closed</option></select></label>
     <button class="btn primary block" id="nGo">Save</button>`, (el, close) => el.querySelector('#nGo').onclick = async () => {
       const v = id => el.querySelector(id).value;
-      const row = { name: v('#nn').trim(), division: v('#ndv').trim() || null, metric: v('#nm'), min_diamonds: +v('#nmin') || 0, max_diamonds: v('#nmax') === '' ? null : +v('#nmax'), starts_on: v('#ns'), ends_on: v('#ne'), signup_closes: v('#nsc') ? new Date(v('#nsc')).toISOString() : null, prize: v('#np').trim() || null, join_points: +v('#njp') || 0, champion_points: +v('#ncp') || 0, description: v('#nd').trim() || null, rules: v('#nr').trim() || null, status: v('#nst') };
+      const row = { name: v('#nn').trim(), division: v('#ndv').trim() || null, metric: v('#nm'), min_diamonds: +v('#nmin') || 0, max_diamonds: v('#nmax') === '' ? null : +v('#nmax'), starts_on: v('#ns'), ends_on: v('#ne'), signup_closes: v('#nsc') ? new Date(v('#nsc')).toISOString() : null, prize: v('#np').trim() || null, join_points: +v('#njp') || 0, champion_points: +v('#ncp') || 0, description: v('#nd').trim() || null, rules: v('#nr').trim() || null, status: v('#nst'), popup: el.querySelector('#npop').checked };
       if (!row.name) return toast('Add a name');
       if (row.ends_on < row.starts_on) return toast('End date is before the start');
       const { error } = t ? await sb.from('tournaments').update(row).eq('id', t.id) : await sb.from('tournaments').insert(row);
       if (error) return err(error);
-      close(); toast(t ? 'Saved' : 'Created. Everyone got a notification.'); tourn();
+      close(); toast(t ? 'Saved' : row.popup ? 'Created. It pops up for every eligible creator.' : 'Created. Everyone got a notification.'); tourn();
     });
   $('tnNew').onclick = () => edit(null);
   A().querySelectorAll('[data-te]').forEach(b => b.onclick = () => edit((data || []).find(t => t.id === +b.dataset.te)));
