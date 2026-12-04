@@ -12,7 +12,7 @@ const K = {
   live: ['🔴', 'live', 'red'], league: ['🏅', 'live', 'violet'], ping: ['📣', 'live', 'blue'], battle: ['⚔️', 'live', 'red'],
   points: ['🪙', 'rewards', 'gold'], reward: ['🎁', 'rewards', 'gold'], reward_unlock: ['🎁', 'rewards', 'gold'], cosmetic: ['✨', 'rewards', 'violet'], task: ['📝', 'rewards', 'green'],
   team: ['💬', 'team', 'blue'], announce: ['📣', 'team', 'blue'], tournament: ['🏆', 'team', 'gold'], supporter: ['💙', 'team', 'pink'], support: ['🛟', 'team', 'blue'],
-  signup: ['👤', 'team', 'violet'], welcome: ['👋', 'team', 'blue'], recruit: ['🚀', 'team', 'green'], info: ['🔔', 'team', 'blue']
+  signup: ['👤', 'team', 'violet'], welcome: ['👋', 'team', 'blue'], recruit: ['🚀', 'team', 'green'], flag: ['🚩', 'team', 'red'], info: ['🔔', 'team', 'blue']
 };
 const kOf = n => K[n.kind] || K.info;
 const LEAD = /^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u;
