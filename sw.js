@@ -1,5 +1,5 @@
-const C = 'vizzion-v34';
-const SHELL = ['./', 'index.html', 'style.css?v=26', 'core.js?v=26', 'home.js?v=26', 'earn.js?v=26', 'stats.js?v=26', 'compete.js?v=26', 'social.js?v=26', 'more.js?v=26', 'team.js?v=26', 'fun.js?v=26', 'hq.js?v=26', 'mgr.js?v=26', 'profile.js?v=26', 'live.js?v=26', 'admin.js?v=26', 'admin2.js?v=26', 'notify.js?v=26', 'manifest.webmanifest', 'icon.png'];
+const C = 'vizzion-v35';
+const SHELL = ['./', 'index.html', 'style.css?v=27', 'core.js?v=27', 'home.js?v=27', 'earn.js?v=27', 'stats.js?v=27', 'compete.js?v=27', 'social.js?v=27', 'more.js?v=27', 'team.js?v=27', 'fun.js?v=27', 'hq.js?v=27', 'mgr.js?v=27', 'profile.js?v=27', 'live.js?v=27', 'admin.js?v=27', 'admin2.js?v=27', 'notify.js?v=27', 'manifest.webmanifest', 'icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

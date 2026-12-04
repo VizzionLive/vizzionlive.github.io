@@ -126,12 +126,27 @@ async function showMoment(n) {
     moShell('gold', `<div class="mocap">Reward unlocked</div><div class="moart">${art}</div><div class="mot">${esc(name)}</div>${n.body ? `<p class="mos">${esc(n.body)}</p>` : ''}`,
       [['Later', null, ''], ['Redeem now', async () => { go('rewards'); if (!rw) return; for (let i = 0; i < 25; i++) { await wait(200); const b = document.querySelector(`[data-rd="${rw.id}"]`); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); await wait(350); b.click(); break; } } }, 'gold']], () => setTimeout(() => conf(120), 450));
   } else if (n.kind === 'recap') {
-    let st = n._stream || null;
-    if (!st && !n._demo) { const { data } = await sb.from('live_streams').select('*').eq('handle', myH()).not('ended_at', 'is', null).order('started_at', { ascending: false }).limit(1); st = data && data[0]; }
+    let st = n._stream || null, prev = n._prev || null, bt = n._bt || null;
+    if (!st && !n._demo) {
+      const { data } = await sb.from('live_streams').select('*').eq('handle', myH()).not('ended_at', 'is', null).order('started_at', { ascending: false }).limit(15);
+      st = data && data[0]; prev = (data || []).slice(1).find(x => (x.duration_secs || 0) >= 600) || null;
+      if (st) {
+        const from = new Date(new Date(st.started_at).getTime() - 120000).toISOString();
+        const { data: bs } = await sb.from('live_battles').select('won,own_score,opp_score').eq('handle', myH()).gte('started_at', from).lte('started_at', st.ended_at);
+        if (bs && bs.length) bt = { w: bs.filter(b => b.won).length, l: bs.filter(b => !b.won && b.own_score < b.opp_score).length, t: bs.filter(b => b.own_score === b.opp_score).length };
+        else if (st.battles) bt = { w: st.wins || 0, l: Math.max(0, st.battles - (st.wins || 0)), t: 0 };
+      }
+    }
+    const fromTitle = +((String(n.title || '').match(/([\d,]+)\s*diamonds/i) || [0, '0'])[1].replace(/,/g, ''));
+    const dia = st ? st.diamonds : fromTitle;
     const mins = st ? Math.round((st.duration_secs || 0) / 60) : 0;
-    const grid = st ? `<div class="mogrid"><div><b>${hrs(mins)}</b><span>LIVE time</span></div><div><b>${st.battles ? (st.wins || 0) + '–' + Math.max(0, st.battles - (st.wins || 0)) : '—'}</b><span>Battles</span></div><div><b>${fmt(st.gifters || 0)}</b><span>Gifters</span></div></div>${st.top_gifter ? `<div class="motop">👑 Top gifter <b>@${esc(st.top_gifter)}</b><span>${fmt(st.top_gifter_diamonds || 0)} 💎</span></div>` : ''}` : (n.body ? `<p class="mos">${esc(n.body)}</p>` : '');
-    moShell('blue', `<div class="mocap">Your LIVE recap is ready</div><div class="mobig" id="moNum">0</div><div class="mot">diamonds this LIVE</div>${grid}`,
-      [['Later', null, ''], ['Open recap', () => go(n.route || 'recaps')]], ov => { countUp(ov.querySelector('#moNum'), st ? st.diamonds : +((String(n.body || '').match(/^([\d,]+)/) || [0, '0'])[1].replace(/,/g, '')), 1300); setTimeout(() => conf(80), 600); });
+    const pct = prev && prev.diamonds ? Math.round((dia - prev.diamonds) * 100 / prev.diamonds) : null;
+    const pctTxt = pct == null ? '—' : pct > 999 ? '▲ 999%+' : pct > 0 ? '▲ ' + pct + '%' : pct < 0 ? '▼ ' + Math.abs(pct) + '%' : 'Same';
+    const pctCls = pct == null ? '' : pct > 0 ? 'up' : pct < 0 ? 'down' : '';
+    const btTxt = bt && (bt.w + bt.l + bt.t) ? bt.w + 'W · ' + bt.l + 'L' + (bt.t ? ' · ' + bt.t + 'T' : '') : 'None';
+    const grid = st ? `<div class="mogrid"><div><b>${hrs(mins)}</b><span>LIVE time</span></div><div><b>${btTxt}</b><span>Battles</span></div><div class="${pctCls}"><b>${pctTxt}</b><span>${prev ? 'vs last LIVE' : 'First to compare'}</span></div></div>${prev ? `<div class="mocmp">Last LIVE: <b>${fmt(prev.diamonds)}</b> diamonds in ${hrs(Math.round((prev.duration_secs || 0) / 60))}</div>` : ''}${st.top_gifter ? `<div class="motop">👑 Top gifter <b>@${esc(st.top_gifter)}</b><span>${fmt(st.top_gifter_diamonds || 0)} 💎</span></div>` : ''}` : (n.body ? `<p class="mos">${esc(n.body)}</p>` : '');
+    moShell(pct != null && pct < 0 ? 'violet' : 'blue', `<div class="mocap">Your LIVE recap</div><div class="mobig" id="moNum">0</div><div class="mot">diamonds this LIVE</div>${grid}`,
+      [['Later', null, ''], ['Open recap', () => go(n.route || 'recaps')]], ov => { countUp(ov.querySelector('#moNum'), dia, 1300); if (pct == null || pct >= 0) setTimeout(() => conf(80), 600); });
   } else if (n.kind === 'cosmetic') {
     const it = (n._items || [])[0] || '', [type, key] = it.split(':');
     const prev = type === 'banner' ? `<div class="pbanner bn-${esc(key)} mocos"></div>` : type === 'frame' && ui.framedAv ? `<div class="mofr">${ui.framedAv(S.me.tiktok_handle, 88, S.me.avatar_url, key)}</div>` : type === 'name' && ui.profileName ? `<div class="monm">${ui.profileName(S.me.display_name || S.me.tiktok_handle, key)}</div>` : `<div class="moemo">✨</div>`;
@@ -243,7 +258,7 @@ async function demo() {
     { kind: 'reward_unlock', title: '🎁 5,000 Coin Gift unlocked', body: 'You have 5,400 points. Redeem it now.', route: 'rewards', _cost: 5000 },
     { kind: 'valid', title: '✅ Valid day locked in', body: "You streamed an hour today. That's 12 valid days this month.", route: 'tiers' },
     { kind: 'team', title: '💬 Keyon in team chat', body: 'Battle night at 9 PM. Who is in?', route: 'messages' },
-    { kind: 'recap', title: 'Your LIVE recap is ready', body: '48,920 diamonds in 2h 48m.', route: 'recaps', _stream: { diamonds: 48920, duration_secs: 10080, battles: 5, wins: 4, gifters: 63, top_gifter: 'big.mike.77', top_gifter_diamonds: 18200 } },
+    { kind: 'recap', title: '🎬 LIVE recap: 48,920 diamonds', body: '2h 48m LIVE · 4W 1L · ▲ 23% vs your last LIVE (39,770)', route: 'recaps', _stream: { diamonds: 48920, duration_secs: 10080, battles: 5, wins: 4, gifters: 63, top_gifter: 'big.mike.77', top_gifter_diamonds: 18200 }, _prev: { diamonds: 39770, duration_secs: 8400 }, _bt: { w: 4, l: 1, t: 0 } },
     { kind: 'cosmetic', title: '✨ New look unlocked', body: 'Gold frame', route: 'editprofile', _items: ['frame:gold'] }
   ];
   for (let i = 0; i < 5; i++) { const n = { ...seq[i], id: 'demo' + i, _demo: 1 }; chime(isMoment(n)); banner(n, { ms: 4200 }); await wait(900); }
