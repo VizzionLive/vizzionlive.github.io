@@ -53,6 +53,7 @@ function showPopup(p) {
     </div></div>`;
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   if (isT) setTimeout(() => conf(40), 250);
+  if (!isT && p.by) people().then(ppl => { const b = ppl && ppl[p.by], c = ov.querySelector('.popcap'); if (b && c) c.innerHTML = 'Announcement · ' + esc(b.display_name || '@' + b.tiktok_handle) + (Vz.ui.coOwners && Vz.ui.coOwners[b.id] ? ' <span class="coown">Co-owner</span>' : ''); }).catch(() => {});
   const done = async (action) => {
     sb.rpc('popup_mark', { p_kind: p.kind, p_ref: p.id, p_action: action });
     ov.classList.add('out'); setTimeout(() => { ov.remove(); document.body.style.overflow = ''; popOpen = false; setTimeout(nextPopup, 350); }, 220);

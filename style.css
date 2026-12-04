@@ -843,3 +843,4 @@ body.viewing-as .top{margin-top:44px}
 .moart svg{display:block;width:100%;height:auto;aspect-ratio:1}
 .mogrid div.up b{color:var(--green)}.mogrid div.down b{color:var(--red)}
 .mocmp{margin-top:10px;font-size:12.5px;color:var(--mute)}.mocmp b{color:var(--ink2)}
+.coown{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px;color:#2A1D00;background:linear-gradient(180deg,#FFE29A,#F0B43A)}

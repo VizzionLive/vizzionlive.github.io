@@ -125,13 +125,15 @@ P.home = async () => {
 
 /* ---------- announcements ---------- */
 const ROUTES = [['', 'No button'], ['livefest', 'LIVE Fest'], ['tasks', 'Tasks'], ['rewards', 'Rewards'], ['tournaments', 'Tournaments'], ['battles', 'Battles'], ['board', 'Leaderboard'], ['performance', 'Performance'], ['achievements', 'Achievements'], ['supporters', 'Supporters'], ['guides', 'LIVE Guides'], ['support', 'Support']];
+const CO_OWNERS = { 'e29c0631-a2c0-4156-a534-6d8a84eee310': 1, '382c8789-1ee5-4321-9bae-05a45bb88c5f': 1 };
+Vz.ui = Vz.ui || {}; Vz.ui.coOwners = CO_OWNERS;
 P.announcements = async () => {
   const [{ data }, ppl] = await Promise.all([sb.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(60), people()]);
   const list = data || [];
   $('view').innerHTML = `<div class="fade">
     ${isStaff() ? `<button class="btn primary block mb" id="annNew">${I.plus} New announcement</button>` : ''}
     ${list.map(a => { const by = ppl[a.created_by]; return `<div class="ann ${a.pinned ? 'pin' : ''}">
-      <div class="row between"><div class="row">${by ? avatar(by.tiktok_handle, 30) : ico('mega', 'b')}<div><div class="small" style="font-weight:650">${esc(by ? (by.display_name || '@' + by.tiktok_handle) : 'Vizzion team')}</div><div class="tiny dim">${ago(a.created_at)}${a.audience !== 'all' ? ' · ' + esc(a.audience.replace('group:', '')) : ''}</div></div></div>${a.pinned ? `<span class="chip blue">${I.pin} Pinned</span>` : ''}</div>
+      <div class="row between"><div class="row">${by ? avatar(by.tiktok_handle, 30) : ico('mega', 'b')}<div><div class="small" style="font-weight:650">${esc(by ? (by.display_name || '@' + by.tiktok_handle) : 'Vizzion team')}${by && CO_OWNERS[by.id] ? ' <span class="coown">Co-owner</span>' : ''}</div><div class="tiny dim">${ago(a.created_at)}${a.audience !== 'all' ? ' · ' + esc(a.audience.replace('group:', '')) : ''}</div></div></div>${a.pinned ? `<span class="chip blue">${I.pin} Pinned</span>` : ''}</div>
       <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p>
       ${a.cta_route ? `<button class="btn primary sm mt" data-go2="${esc(a.cta_route)}">${esc(a.cta_label || 'Open')} ${I.chev}</button>` : ''}
       ${isStaff() ? `<div class="row mt" style="gap:8px"><button class="btn xs" data-pin="${a.id}" data-v="${a.pinned ? 0 : 1}">${a.pinned ? 'Unpin' : 'Pin'}</button><button class="btn xs no" data-del="${a.id}">Delete</button></div>` : ''}

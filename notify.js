@@ -179,7 +179,7 @@ async function onMsg(m) {
   if (team && Date.now() - (msgSeen[ch] || 0) < 20000) return;
   msgSeen[ch] = Date.now();
   let who = 'New message';
-  try { const ps = await Vz.people(); const p = (ps || []).find(x => x.id === m.sender_id); if (p) who = p.display_name || '@' + p.tiktok_handle; } catch (e) {}
+  try { const ps = await Vz.people(); const p = ps && ps[m.sender_id]; if (p) who = p.display_name || '@' + p.tiktok_handle; } catch (e) {}
   if (document.visibilityState === 'visible') chime(false);
   banner({ title: '💬 ' + (team ? who + ' · team chat' : who), body: String(m.body || '').slice(0, 120), route: 'chat/' + ch });
 }
