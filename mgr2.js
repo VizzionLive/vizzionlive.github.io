@@ -91,7 +91,7 @@ P.focus = async (arg) => {
   const items = focusItems(list);
   const ups = list.filter(a => a.bs.up).length, close = list.filter(a => !a.bs.up && a.bs.nextT && (a.bs.ratio >= .7 || a.bs.pt > a.bs.lt)).length, act = list.filter(a => a.live7 > 0).length;
   const need = new Set(items.filter(i => i.tone !== 'blue').map(i => i.a.c.handle)).size;
-  const mgrSel = isAdmin() ? `<select id="fMgr" class="inp" style="max-width:100%;margin-bottom:12px"><option value="">All creators</option>${(board || []).filter(m => m.creators > 0).map(m => `<option value="${m.manager_id}" ${m.manager_id === focusMgr ? 'selected' : ''}>${esc(m.display_name || '@' + m.handle)} · ${m.creators}</option>`).join('')}</select>` : '';
+  const mgrSel = isAdmin() ? `<select id="fMgr" class="inp" style="max-width:100%;margin-bottom:12px"><option value="">All creators</option>${(board || []).filter(m => m.manager_id && m.creators > 0).map(m => `<option value="${m.manager_id}" ${m.manager_id === focusMgr ? 'selected' : ''}>${esc(m.display_name || '@' + m.handle)} · ${m.creators}</option>`).join('')}</select>` : '';
   const head = `<div class="hero"><div class="capx">${isAdmin() && !focusMgr ? 'All creators' : 'Your team'} · ${monthName(Vz.monthKey())}</div>
       <div class="fstats"><div><b>${ups}</b><span>ranked up</span></div><div><b>${close}</b><span>close to rank-up</span></div><div><b>${act}</b><span>LIVE this week</span></div><div><b>${need}</b><span>need a check-in</span></div></div></div>`;
   const tabs = `<div class="seg full mb" id="fTabs">${[['focus', 'Who to focus'], ['rank', 'Rank-up'], ['act', 'Activity']].map(([k, l]) => `<button data-t="${k}" class="${k === focusTab ? 'on' : ''}">${l}</button>`).join('')}</div>`;

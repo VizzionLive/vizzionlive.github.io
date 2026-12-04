@@ -181,7 +181,7 @@ P.hq = async () => {
   const H = id => ppl[id]?.tiktok_handle || '';
   const name = (S.me.display_name || S.me.tiktok_handle || '').split(' ')[0];
   const funnel = STAGES.slice(0, 5).map(([k, l]) => [l, cnt(k)]), fmax = Math.max(1, ...funnel.map(f => f[1]));
-  const mb = (board || []).filter(m => m.creators > 0 || m.recruits_month > 0 || (ppl[m.manager_id] && ppl[m.manager_id].role === 'manager')).sort((a, b) => b.month_diamonds - a.month_diamonds);
+  const mb = (board || []).filter(m => !m.manager_id || m.creators > 0 || m.recruits_month > 0 || (ppl[m.manager_id] && ppl[m.manager_id].role === 'manager')).sort((a, b) => b.month_diamonds - a.month_diamonds);
   $('view').innerHTML = `<div class="fade">
     <div class="hero hq">
       <div class="row between"><span class="cap" style="color:#B3C5EE">${Vz.greet()}, ${esc(name)} · ${isAdmin() ? 'All of Vizzion' : esc(S.me.manager_group || 'Your team')}</span>${delta != null ? `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs pace</span>` : ''}</div>
@@ -221,7 +221,7 @@ P.hq = async () => {
       <div class="row mt" style="gap:8px"><button class="btn sm" style="flex:1" id="hqLink">${I.link} Copy my invite link</button><button class="btn sm primary" style="flex:1" data-go6="scout">${I.target} Find creators</button></div>
     </div>
     ${mb.length ? `${sh('Manager leaderboard', monthName(cm) + ' · team diamonds')}<div class="card tight">${mb.map((m, i) => `<div class="li ${m.manager_id === S.me.id ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>${avatar(m.handle, 38, m.avatar_url)}</div>
-      <div><div class="t">${esc(m.display_name || '@' + m.handle)}</div><div class="s">${m.manager_group && m.manager_group !== m.display_name ? esc(m.manager_group) + ' · ' : ''}${m.creators} creators · ${m.live_now} LIVE · ${m.recruits_month} recruited</div></div>
+      <div><div class="t">${esc(m.display_name || '@' + m.handle)}</div><div class="s">${!m.manager_id ? 'Not on the app yet · ' : m.manager_group && m.manager_group !== m.display_name ? esc(m.manager_group) + ' · ' : ''}${m.creators} creator${m.creators === 1 ? '' : 's'} · ${m.live_now} LIVE${m.manager_id ? ' · ' + m.recruits_month + ' recruited' : ''}</div></div>
       <div style="text-align:right"><div class="num">${short(m.month_diamonds)}</div>${m.last_month_diamonds ? (() => { const pc = Math.round((m.month_diamonds / Math.max(1, m.last_month_diamonds / lastIn * dN) - 1) * 100); return `<div class="tiny ${pc >= 0 ? 'up' : 'down'}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)}% vs pace</div>`; })() : ''}</div></div>`).join('')}</div>` : ''}
     <div class="card"><div class="chead"><h3>Tier mix</h3><span class="lbl">based on last month</span></div>
       <div class="tmix">${S.tiers.slice().reverse().map(t => `<div><span>${tierTag(t.name, true)}</span><i style="width:${Math.round((tiers[t.name] || 0) / Math.max(1, T.length) * 100)}%"></i><b>${tiers[t.name] || 0}</b></div>`).join('')}</div></div>
