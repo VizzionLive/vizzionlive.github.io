@@ -135,7 +135,7 @@ P.incremental = async () => {
   const comp = bench ? total / bench : null, projComp = bench ? proj / bench : null;
   const mk = monthName(d.month), lk = monthName(d.last_month);
   const landing = levels.filter(l => proj >= l.need).pop();
-  const markers = levels.map(l => `<span class="incm ${total >= l.need ? 'hit' : ''}" style="left:${pc(l.need / maxV)}%"><i></i><em>${l.rate}%</em></span>`).join('');
+  const markers = levels.map((l, i) => `<span class="incm ${total >= l.need ? 'hit' : ''}" style="left:${pc(l.need / maxV)}%"><i></i>${i === 0 || l.rate === 100 || i === levels.length - 1 ? `<em>${l.rate}%</em>` : ''}</span>`).join('');
   const nextCard = next ? `<div class="card"><div class="capx">Next level</div><h3 style="margin:6px 0 2px">${esc(next.label)} · ${next.rate}% of benchmark · ${short(next.need)}</h3>
       <p class="lbl">${short(next.need - total)} diamonds to go${left > 0 ? ` — about <b>${short((next.need - total) / left)}</b> a day for the next ${left} days. We're doing <b>${short(rate)}</b> a day.` : ''}</p>${fbar(total / next.need, proj / next.need)}</div>`
     : top ? `<div class="card"><div class="capx">Top level hit</div><h3 style="margin:6px 0 2px">${esc(top.label)} done ✓</h3><p class="lbl">Every diamond from here is extra.</p></div>` : '';
