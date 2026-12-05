@@ -91,7 +91,7 @@ function gradRow(t, ru) {
       <div><span>${Math.floor((t.minutes || 0) / 60)} / ${ru.grad_hours} LIVE hours</span><i><b class="h" style="width:${hPct}%"></b></i></div></div></div>`;
 }
 function chalCard(c, board, ppl, full, extra = '') {
-  const m = METRICS[c.metric] || METRICS.recruits, live = c.status === 'live', started = new Date(c.starts_at) <= new Date();
+  const m = c.metric === 'diamonds' && c.only_new ? ['Most diamonds from new recruits', 'diamonds from new recruits', 'dia'] : (METRICS[c.metric] || METRICS.recruits), live = c.status === 'live', started = new Date(c.starts_at) <= new Date();
   const mineIdx = (board || []).findIndex(b => b.manager_id === S.me.id), mine = board && board[mineIdx];
   const rows = (board || []).slice(0, full ? 50 : 3);
   return `<div class="card chal ${live ? '' : 'ended'}${extra ? ' click' : ''}" ${extra}>
@@ -100,8 +100,8 @@ function chalCard(c, board, ppl, full, extra = '') {
     ${c.description ? `<p class="lbl" style="margin:10px 0 0">${esc(c.description)}</p>` : ''}
     ${live ? `<div class="cap mt2">${started ? 'Ends in' : 'Starts in'}</div>${countHtml(new Date(started ? c.ends_at : c.starts_at).getTime())}` : ''}
     ${live && mine ? `<div class="tip">${I.target}<span>You're <b>#${mineIdx + 1}</b> with <b>${mval(c.metric, mine.value)}</b> ${esc(m[1])}${mineIdx > 0 ? ` · ${mval(c.metric, (board[mineIdx - 1].value || 0) - (mine.value || 0))} behind #${mineIdx}` : ' · in the lead'}</span></div>` : ''}
-    ${!live && c.winner_id ? `<div class="tip">${I.trophy}<span>Winner: <b>${esc(pName(ppl, c.winner_id))}</b> with ${mval(c.metric, c.winner_value)} ${esc(m[1])}</span></div>` : ''}
-    ${live && rows.length ? `<div class="mt">${rows.map((b, i) => `<div class="li ${b.manager_id === S.me.id ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>${avatar(b.handle, 36, b.avatar_url)}</div><div><div class="t">${esc(b.display_name || '@' + b.handle)}</div></div><div class="num">${mval(c.metric, b.value)}</div></div>`).join('')}</div>` : ''}
+    ${!live && (c.winner_id || c.winner_label) ? `<div class="tip">${I.trophy}<span>Winner: <b>${esc(c.winner_id ? pName(ppl, c.winner_id) : c.winner_label)}</b> with ${mval(c.metric, c.winner_value)} ${esc(m[1])}</span></div>` : ''}
+    ${live && rows.length ? `<div class="mt">${rows.map((b, i) => `<div class="li ${b.manager_id === S.me.id ? 'me' : ''}"><div class="row" style="gap:10px"><div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>${avatar(b.handle || b.display_name, 36, b.avatar_url)}</div><div><div class="t">${esc(b.display_name || '@' + b.handle)}</div>${b.manager_id ? '' : '<div class="s">Not on the app yet</div>'}</div><div class="num">${mval(c.metric, b.value)}</div></div>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -178,6 +178,7 @@ async function manageHtml(D) {
     <label class="fld"><span>Prize text (optional)</span><input id="cP" maxlength="60" placeholder="$100 + bragging rights"></label>
     <label class="fld"><span>Details (optional)</span><textarea id="cD" maxlength="400" placeholder="What counts, any rules"></textarea></label>
     <label class="toggle"><input type="checkbox" id="cW" checked> Repeat every week automatically</label>
+    <label class="toggle"><input type="checkbox" id="cN"> Only count creators who joined during the challenge</label>
     <button class="btn primary block" id="cGo">${I.trophy} Start challenge</button>
     ${D.live.length ? `<div class="mt">${D.live.map(c => `<div class="li"><div>${ico((METRICS[c.metric] || METRICS.recruits)[2], 'g')}</div><div><div class="t">${esc(c.title)}</div><div class="s">ends ${dateNice(c.ends_at)}${c.repeat_weekly ? ' · repeats weekly' : ''}</div></div><button class="btn xs" data-cx="${c.id}">Stop</button></div>`).join('')}</div>` : ''}</div>
 
@@ -219,7 +220,7 @@ function wireManage(D) {
   $('cGo').onclick = async () => {
     const title = $('cT').value.trim(); if (!title) return toast('Give the challenge a title');
     const s = $('cS').value ? new Date($('cS').value) : new Date(), days = +$('cL').value;
-    const row = { title, metric: $('cM').value, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + days * 86400000).toISOString(), prize_usd: +$('cU').value || 0, prize: $('cP').value.trim() || ($('cU').value ? money($('cU').value) : null), description: $('cD').value.trim() || null, repeat_weekly: $('cW').checked && days === 7, created_by: S.me.id };
+    const row = { title, metric: $('cM').value, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + days * 86400000).toISOString(), prize_usd: +$('cU').value || 0, prize: $('cP').value.trim() || ($('cU').value ? money($('cU').value) : null), description: $('cD').value.trim() || null, repeat_weekly: $('cW').checked && days === 7, only_new: !!($('cN') && $('cN').checked), created_by: S.me.id };
     const { error } = await sb.from('manager_challenges').insert(row);
     if (error) return err(error);
     const mg = Object.values(D.ppl).filter(p => p.role === 'manager');
