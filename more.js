@@ -59,7 +59,7 @@ P.account = async () => {
       <label class="fld"><span>Birthday</span><input id="aBday" type="date" value="${esc(S.me.birthday || '')}"><small>Unlocks birthday points. Only you and your managers see it.</small></label>`}
       <label class="fld"><span>Email</span><input value="${esc(S.me.email || '')}" disabled></label>
       <button class="btn primary block" id="aSave">Save changes</button></div>
-    ${standalone ? '' : `<div class="card"><div class="chead"><h3>Add Vizzion to your home screen</h3>${ico('share', 'b')}</div><p class="lbl" style="margin:0">${ios ? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'Open your browser menu and tap <b>Install app</b> or <b>Add to Home screen</b>.'} It opens full screen like a normal app.</p></div>`}
+    ${standalone ? '' : `<div class="card"><div class="chead"><h3>Add Vizzion to your home screen</h3>${ico('share', 'b')}</div><p class="lbl" style="margin:0 0 12px">It opens full screen like a normal app, one tap from your home screen.</p><button class="btn primary block" type="button" onclick="VzInstall.open()">Show me how</button></div>`}
     <button class="btn block" id="aOut">${I.out} Sign out</button>
   </div>`;
   $('avIn').onchange = async e => {
