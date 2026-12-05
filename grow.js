@@ -49,7 +49,7 @@
     setTitle('Goals');
     if (isSupporter()) return go('home');
     const handle = arg ? String(arg).toLowerCase().replace(/^@/, '') : null;
-    if (!handle && isStaff() && !S.me.tiktok_handle) return goalsPicker();
+    if (!handle && isStaff()) return goalsPicker();
     $('view').innerHTML = skel();
     const { data: g, error } = await sb.rpc('creator_goals', handle ? { p_handle: handle } : {});
     if (error) return $('view').innerHTML = `<div class="card">${empty('target', 'Could not load goals', error.message)}</div>`;
