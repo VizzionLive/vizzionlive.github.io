@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <div id="boot" class="gate"><img class="gate-logo" src="icon.png" alt="Vizzion"><p class="gate-sub">Loading…</p></div>
@@ -35,7 +35,7 @@
       <p class="gate-sub small"><a href="#" id="forgot">Forgot your password?</a></p>
     </form>
     <form id="fUp" class="hide">
-      <label class="fld"><span>TikTok username</span><input id="upHandle" placeholder="@yourhandle" autocapitalize="off" autocorrect="off" required></label>
+      <label class="fld"><span>TikTok username</span><input id="upHandle" placeholder="@yourhandle" autocapitalize="off" autocorrect="off" required><small>Exactly as it shows on TikTok, so we can put you in your group</small></label>
       <label class="fld"><span>Your name</span><input id="upName" autocomplete="name" required></label>
       <label class="fld"><span>Email</span><input id="upEmail" type="email" autocomplete="email" required></label>
       <label class="fld"><span>Phone (optional)</span><input id="upPhone" type="tel" autocomplete="tel"></label>
@@ -55,6 +55,7 @@
   <h1 class="gate-title" id="waitTitle">You're on the list</h1>
   <p class="gate-sub" id="waitText"></p>
   <button class="btn block" id="waitRefresh" type="button">Check again</button>
+  <p class="gate-sub small hide" id="waitFixP"><a href="#" id="waitFix">Wrong TikTok username? Fix it</a></p>
   <p class="gate-sub small"><a href="#" id="waitOut">Sign out</a></p>
 </div>
 
@@ -85,25 +86,25 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="core.js?v=41"></script>
-<script src="home.js?v=41"></script>
-<script src="earn.js?v=41"></script>
-<script src="stats.js?v=41"></script>
-<script src="compete.js?v=41"></script>
-<script src="social.js?v=41"></script>
-<script src="more.js?v=41"></script>
-<script src="team.js?v=41"></script>
-<script src="live.js?v=41"></script>
-<script src="fun.js?v=41"></script>
-<script src="hq.js?v=41"></script>
-<script src="mgr.js?v=41"></script>
-<script src="profile.js?v=41"></script>
-<script src="admin.js?v=41"></script>
-<script src="admin2.js?v=41"></script>
-<script src="notify.js?v=41"></script>
-<script src="mgr2.js?v=41"></script>
-<script src="grow.js?v=41"></script>
-<script src="install.js?v=41"></script>
+<script src="core.js?v=42"></script>
+<script src="home.js?v=42"></script>
+<script src="earn.js?v=42"></script>
+<script src="stats.js?v=42"></script>
+<script src="compete.js?v=42"></script>
+<script src="social.js?v=42"></script>
+<script src="more.js?v=42"></script>
+<script src="team.js?v=42"></script>
+<script src="live.js?v=42"></script>
+<script src="fun.js?v=42"></script>
+<script src="hq.js?v=42"></script>
+<script src="mgr.js?v=42"></script>
+<script src="profile.js?v=42"></script>
+<script src="admin.js?v=42"></script>
+<script src="admin2.js?v=42"></script>
+<script src="notify.js?v=42"></script>
+<script src="mgr2.js?v=42"></script>
+<script src="grow.js?v=42"></script>
+<script src="install.js?v=42"></script>
 <script>Vz.start();</script>
 </body>
 </html>

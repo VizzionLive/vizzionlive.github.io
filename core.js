@@ -179,7 +179,7 @@ function wireAuth() {
   };
   $('fUp').onsubmit = async e => {
     e.preventDefault(); $('upErr').textContent = '';
-    const handle = $('upHandle').value.trim().replace(/^@/, '').toLowerCase();
+    const handle = $('upHandle').value.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.|m\.|vm\.)?tiktok\.com\//, '').replace(/^@+/, '').replace(/[\/?#\s].*$/, '');
     if (!/^[a-z0-9._]{2,24}$/.test(handle)) { $('upErr').textContent = 'Enter your TikTok username, like @yourhandle.'; return; }
     const { error } = await sb.auth.signUp({ email: $('upEmail').value.trim(), password: $('upPass').value,
       options: { data: { tiktok_handle: handle, display_name: $('upName').value.trim(), phone: $('upPhone').value.trim(), ref: $('upRef').value.trim() } } });
@@ -193,6 +193,7 @@ function wireAuth() {
     $('inErr').textContent = error ? error.message : 'Check your email for a reset link.';
   };
   $('waitRefresh').onclick = () => boot();
+  $('waitFix').onclick = e => { e.preventDefault(); sheet(`<h3>Fix your TikTok username</h3><p class="lbl mt">Type it exactly as it shows on your TikTok profile.</p><label class="fld mt"><span>TikTok username</span><input id="fxH" placeholder="@yourhandle" autocapitalize="off" autocorrect="off" value="@${esc((S.me && S.me.tiktok_handle) || '')}"></label><div class="err" id="fxErr"></div><button class="btn primary block" id="fxGo" type="button">Save</button>`, (el, close) => { el.querySelector('#fxGo').onclick = async () => { el.querySelector('#fxErr').textContent = ''; const { error } = await sb.rpc('fix_my_handle', { p_handle: el.querySelector('#fxH').value }); if (error) { el.querySelector('#fxErr').textContent = error.message; return; } close(); boot(); }; }); };
   $('waitOut').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
   sb.auth.onAuthStateChange(ev => {
     if (ev === 'PASSWORD_RECOVERY') sheet(`<h3>Choose a new password</h3><label class="fld mt"><span>New password</span><input id="npw" type="password" minlength="8"><small>8 or more characters</small></label><button class="btn primary block" id="npwGo">Save password</button>`,
@@ -240,7 +241,9 @@ async function boot() {
   if (prof.status !== 'approved') {
     show('wait');
     if (prof.status === 'rejected') { $('waitTitle').textContent = 'Not approved'; $('waitText').textContent = "This account wasn't approved. If that's a mistake, message your Vizzion manager."; }
-    else { $('waitTitle').textContent = "You're on the list"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. The Vizzion team reviews every new creator. You'll get in as soon as you're approved.`; }
+    else if (prof.role === 'creator') { $('waitTitle').textContent = "You're on the list"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. We couldn't find that username in Vizzion's Backstage yet, so the team will review your account. If you're added to Backstage, you'll get in automatically within a few minutes.`; }
+    else { $('waitTitle').textContent = "You're on the list"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. The Vizzion team reviews every new account. You'll get in as soon as you're approved.`; }
+    $('waitFixP').classList.toggle('hide', !(prof.status === 'pending' && prof.role === 'creator'));
     return;
   }
   const t = await sb.from('tiers').select('*').order('rank'); S.tiers = t.data || [];
