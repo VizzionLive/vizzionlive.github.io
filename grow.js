@@ -154,6 +154,7 @@
   function videoHtml(u) {
     if (!u) return '';
     const y = String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+    if (/\.(mp4|webm|mov)(\?|#|$)/i.test(String(u))) return `<div class="vwrap9"><video src="${esc(u)}" controls playsinline preload="metadata"></video></div>`;
     if (y) return `<div class="vwrap"><iframe src="https://www.youtube.com/embed/${y[1]}" title="Lesson video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
     return `<a class="btn block mt" href="${esc(u)}" target="_blank" rel="noopener">${I.live || ''} Watch the video ${I.ext || ''}</a>`;
   }
