@@ -143,6 +143,7 @@
     const out = []; let ul = null;
     for (const raw of String(t || '').split('\n')) {
       const line = raw.trim();
+      if (/^#{1,3}\s+/.test(line)) { if (ul) { out.push(`<ul class="lesson-list">${ul.join('')}</ul>`); ul = null; } out.push(`<h4>${esc(line.replace(/^#{1,3}\s+/, ''))}</h4>`); continue; }
       if (/^[-•]\s+/.test(line)) { if (!ul) { ul = []; } ul.push(`<li>${I.check}<span>${esc(line.replace(/^[-•]\s+/, ''))}</span></li>`); continue; }
       if (ul) { out.push(`<ul class="lesson-list">${ul.join('')}</ul>`); ul = null; }
       if (line) out.push(`<p>${esc(line)}</p>`);
