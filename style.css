@@ -928,3 +928,36 @@ body.viewing-as .top{margin-top:44px}
 .vzi-link svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 @keyframes vziIn{from{opacity:0}}
 @keyframes vziUp{from{transform:translateY(40px);opacity:0}}
+
+/* gallery races */
+.gr-prize{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(255,111,207,.14),rgba(169,139,255,.12));border:1px solid rgba(255,111,207,.3)}
+.gr-prize span{color:var(--mute);font-size:13px}
+.gr-prize b{font-family:var(--hd);font-size:17px}
+.gr-when{font-weight:700;margin-top:2px}
+.gr-in{display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:14px;background:rgba(74,222,155,.1);border:1px solid rgba(74,222,155,.3);color:var(--green);font-weight:700}
+.gr-in svg,.gr-win svg{width:18px;height:18px;flex:none}
+.gr-h{margin:16px 0 8px;font-size:14px}
+.gr-people{display:flex;flex-wrap:wrap;gap:8px}
+.gr-p{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--s1);border:1px solid var(--line);font-size:13px}
+.gr-p .av{border-radius:50%}
+.gr-win{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(245,196,81,.1);border:1px solid rgba(245,196,81,.3);color:var(--gold2);font-size:13.5px}
+.gr-win b{color:var(--ink)}
+.gr-race{padding:14px 0;border-top:1px solid var(--line)}
+.gr-races .gr-race:first-child{border-top:0;padding-top:2px}
+.gr-row{display:flex;align-items:center;gap:10px;margin-top:9px}
+.gr-rm{flex:1;min-width:0}
+.gr-rm b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr-row.me .gr-rm b{color:var(--blue2)}
+.gr-row .prog{margin:5px 0 0}
+.prog.gold i{background:linear-gradient(90deg,#F5C451,#FFD97E)}
+.gr-hrow{display:grid;grid-template-columns:52px 1fr auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.gr-hrow:nth-child(2){border-top:0}
+.gr-hrow>.lbl:last-child{grid-column:2 / 4}
+.gr-admin{padding-top:12px;border-top:1px dashed var(--line2)}
+.gr-pick{display:grid;gap:8px;max-height:40vh;overflow:auto}
+.gr-home{cursor:pointer}
+.gr-claims{margin-top:10px;display:grid;gap:8px}
+.gr-claim{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(61,139,255,.08);border:1px solid var(--line2)}
+.gr-claim b{font-size:13.5px}
+.gr-in.pending{background:rgba(61,139,255,.1);border-color:rgba(61,139,255,.3);color:var(--blue2)}
+.gr-in.rejected{background:rgba(255,107,122,.1);border-color:rgba(255,107,122,.3);color:var(--red)}
