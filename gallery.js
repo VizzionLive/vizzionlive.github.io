@@ -126,12 +126,12 @@
     const r = S.route; const { data: b } = await sb.rpc('gallery_board');
     if (!b || S.route !== r) return;
     const creator = S.me.role === 'creator', ms = new Date(b.week_end) - Date.now();
-    if (where === 'home' && (ms > 2.5 * 864e5 || (creator && b.signed_up))) return;
+    
     const v = document.querySelector('#view .fade') || $('view'), first = v.querySelector('.card, .hero');
     const sub = (sameDay(b.week_end) ? 'Tonight' : ET(b.week_end, { weekday: 'long' })) + ' at 11:30 PM ET · winner gets a ' + esc((b.prizes || {}).reset || 'Leopard (15K)');
     const right = creator ? (b.signed_up ? '<span class="chip green">Signed up</span>' : '<button class="btn primary sm" id="grHomeIn" type="button">Sign up</button>') : '<span class="chip">' + b.signups.length + ' signed up</span>';
-    const html = `<div class="card gr-home" id="grHome"><div class="row" style="gap:12px">${ico('gift', 'p')}<div style="flex:1;min-width:0"><b>Gallery Reset Series</b><div class="lbl">${sub}</div></div>${right}</div></div>`;
-    if (where === 'home' && first) first.insertAdjacentHTML('afterend', html); else v.insertAdjacentHTML('afterbegin', html);
+    const html = `<div class="card gr-home" id="grHome"><div class="row" style="gap:12px">${ico('gift', 'p')}<div style="flex:1;min-width:0"><b>Gift Gallery Reset Series</b><div class="lbl">${sub}</div></div>${right}</div><div class="lbl" style="margin-top:10px">Plus the weekly league gallery race: first to fill A League wins a ${esc((b.prizes || {}).A || 'Lion (30K)')}, B League a ${esc((b.prizes || {}).B || 'Leopard (15K)')}, C League ${esc((b.prizes || {}).C || 'Flying Jets (5K)')}.</div></div>`;
+    if (where === 'home') v.insertAdjacentHTML('beforeend', html); else v.insertAdjacentHTML('afterbegin', html);
     const btn = document.getElementById('grHomeIn');
     if (btn) btn.onclick = async e => { e.stopPropagation(); const { error } = await sb.rpc('gallery_signup', { p_on: true }); if (error) return err(error); toast("You're signed up for Sunday"); btn.outerHTML = '<span class="chip green">Signed up</span>'; };
     document.getElementById('grHome').onclick = e => { if (!e.target.closest('button')) go('gallery'); };

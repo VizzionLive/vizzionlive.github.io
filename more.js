@@ -7,7 +7,7 @@ const GRID = [
   ['Overview', [['livefest', 'LIVE Fest', 'fest', 'p'], ['tasks', 'Tasks', 'tasks', 'gr'], ['announcements', 'News', 'mega', 'b']]],
   ['Fans and chat', [['supporters', 'Supporters', 'heart', 'p'], ['messages', 'Messages', 'chat', 'b'], ['chat/global', 'Global Chat', 'users', 'v']]],
   ['Performance', [['performance', 'Performance', 'chart', 'b'], ['goals', 'Goals', 'target', 'gr'], ['recaps', 'LIVE Recaps', 'live', 'r'], ['rankings', 'Daily Rankings', 'crown', 'g'], ['board', 'Leaderboard', 'trophy', 'o'], ['gifters', 'Top Gifters', 'heart', 'p'], ['tiers', 'Tiers', 'star', 'v']]],
-  ['Compete', [['battles', 'Battles', 'battle', 'o'], ['tournaments', 'Tournaments', 'cup', 'g'], ['gallery', 'Gallery races', 'gift', 'p'], ['achievements', 'Badges', 'medal', 'v']]],
+  ['Compete', [['battles', 'Battles', 'battle', 'o'], ['tournaments', 'Tournaments', 'cup', 'g'], ['gallery', 'Gift Gallery', 'gift', 'p'], ['achievements', 'Badges', 'medal', 'v']]],
   ['Rewards', [['rewards', 'Rewards', 'gift', 'g'], ['refer', 'Refer & Earn', 'link', 'gr'], ['guides', 'LIVE Guides', 'book', 't'], ['learn', 'Training', 'book', 'v'], ['room', 'Training room', 'users', 'b']]],
   ['Help', [['coach', 'Coach', 'bolt', 'v'], ['support', 'Support', 'help', 'b'], ['account', 'Account', 'gear', 'v']]]
 ];
