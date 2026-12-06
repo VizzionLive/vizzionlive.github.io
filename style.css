@@ -961,3 +961,14 @@ body.viewing-as .top{margin-top:44px}
 .gr-claim b{font-size:13.5px}
 .gr-in.pending{background:rgba(61,139,255,.1);border-color:rgba(61,139,255,.3);color:var(--blue2)}
 .gr-in.rejected{background:rgba(255,107,122,.1);border-color:rgba(255,107,122,.3);color:var(--red)}
+
+/* training room */
+.rm-call{position:fixed;inset:0;z-index:9000;background:#05070F;display:flex;flex-direction:column;padding-top:var(--safet)}
+.rm-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rm-frame{flex:1;min-height:0}
+.rm-frame iframe{width:100%;height:100%;border:0;display:block}
+.rm-next{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-size:14px}
+.rm-next svg{width:18px;height:18px;flex:none;color:var(--blue2)}
+.rm-live i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;animation:rmPulse 1.4s infinite}
+@keyframes rmPulse{50%{opacity:.3}}
+.rm-banner{cursor:pointer;border-color:rgba(255,107,122,.35)}
