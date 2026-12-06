@@ -241,7 +241,17 @@ async function boot() {
   if (prof.status !== 'approved') {
     show('wait');
     if (prof.status === 'rejected') { $('waitTitle').textContent = 'Not approved'; $('waitText').textContent = "This account wasn't approved. If that's a mistake, message your Vizzion manager."; }
-    else if (prof.role === 'creator') { $('waitTitle').textContent = "You're on the list"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. We couldn't find that username in Vizzion's Backstage yet, so the team will review your account. If you're added to Backstage, you'll get in automatically within a few minutes.`; }
+    else if (prof.role === 'creator') {
+      $('waitTitle').textContent = "You're on the list"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. We couldn't find that username in Vizzion's Backstage yet, so the team will review your account. If you're added to Backstage, you'll get in automatically within a few minutes.`;
+      sb.rpc('my_signup_status').then(({ data: st }) => {
+        if (!st || st.launched || !st.launch_at) return;
+        const at = new Date(st.launch_at), ms = at - Date.now(), et = o => at.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
+        const when = ms > 0 && ms < 864e5 && et({ hour: 'numeric' }) === '12 AM' ? 'tonight at 12 AM ET' : 'on ' + et({ weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
+        if (st.in_backstage) { $('waitTitle').textContent = "You're all set"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. We found you in Vizzion's Backstage. The app opens ${when}, and you'll get in automatically then.`; $('waitFixP').classList.add('hide'); }
+        else $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. The app opens ${when}. We couldn't find that username in Vizzion's Backstage yet, so the team will review your account.`;
+        if (ms > 0 && ms < 864e5) setTimeout(() => boot(), ms + 90e3);
+      }).catch(() => {});
+    }
     else { $('waitTitle').textContent = "You're on the list"; $('waitText').textContent = `Thanks, @${prof.tiktok_handle}. The Vizzion team reviews every new account. You'll get in as soon as you're approved.`; }
     $('waitFixP').classList.toggle('hide', !(prof.status === 'pending' && prof.role === 'creator'));
     return;

@@ -306,7 +306,7 @@ P.wrapped = async () => {
     sb.from('live_battles').select('won').eq('handle', h).gte('started_at', yr + '-01-01'),
     sb.from('top_gifters').select('gifter,display_name,diamonds').eq('handle', h).order('diamonds', { ascending: false }).limit(1),
     S.preview ? Promise.resolve({ data: [] }) : sb.from('points_ledger').select('amount').eq('user_id', S.me.id).gt('amount', 0).gte('created_at', yr + '-01-01'),
-    S.preview ? Promise.resolve({ data: [] }) : sb.from('badge_awards').select('id').eq('user_id', S.me.id)]);
+    S.preview ? Promise.resolve({ data: [] }) : sb.from('badge_awards').select('code').eq('user_id', S.me.id)]);
   const M = (months || []).sort((a, b) => a.month.localeCompare(b.month));
   const dia = M.reduce((a, m) => a + (m.diamonds || 0), 0), mins = M.reduce((a, m) => a + (m.live_minutes || 0), 0), vd = M.reduce((a, m) => a + (m.valid_days || 0), 0);
   const best = M.slice().sort((a, b) => b.diamonds - a.diamonds)[0], bd = (days || [])[0];
