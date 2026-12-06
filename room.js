@@ -24,9 +24,9 @@
     document.body.appendChild(wrap); document.body.style.overflow = 'hidden';
     const end = () => {
       try { if (call) call.destroy(); } catch (e) {}
-      call = null; clearInterval(beat); beat = null; ping(false);
+      call = null; clearInterval(beat); beat = null;
       const w = document.getElementById('rmCall'); if (w) w.remove(); document.body.style.overflow = '';
-      if (S.route === 'room') P.room();
+      ping(false).then(() => { if (S.route === 'room') P.room(); });
     };
     try {
       call = D.createFrame(document.getElementById('rmFrame'), { iframeStyle: { width: '100%', height: '100%', border: '0' }, showLeaveButton: true, showFullscreenButton: true });
