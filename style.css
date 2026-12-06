@@ -972,3 +972,24 @@ body.viewing-as .top{margin-top:44px}
 .rm-live i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;animation:rmPulse 1.4s infinite}
 @keyframes rmPulse{50%{opacity:.3}}
 .rm-banner{cursor:pointer;border-color:rgba(255,107,122,.35)}
+
+/* reset series bracket */
+.bk-rules{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+.bk-rules ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.bk-stage{margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:700}
+.bk-group{padding:10px 12px;border-radius:16px;background:var(--s1);border:1px solid var(--line);margin-top:8px}
+.bk-gh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px}
+.bk-gh b{font-size:14px}
+.bk-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line)}
+.bk-row b{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-row.out{opacity:.45}
+.bk-row.out b{text-decoration:line-through}
+.bk-row.won b{color:var(--gold2)}
+.bk-row.me b{color:var(--blue2)}
+.bk-dots{display:inline-flex;gap:4px}
+.bk-dots i{width:9px;height:9px;border-radius:50%;background:#2a3554;display:inline-block}
+.bk-dots i.on{background:var(--red)}
+.bk-wins{font:800 16px var(--hd);min-width:18px;text-align:center}
+.bk-btns{display:inline-flex;gap:5px;flex:none}
+.bk-champ{display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(245,196,81,.18),rgba(255,159,107,.12));border:1px solid rgba(245,196,81,.4);margin-top:12px}
+.bk-champ svg{width:26px;height:26px;color:var(--gold);flex:none}

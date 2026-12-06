@@ -11,6 +11,7 @@
   let B = null;
 
   async function load() { const { data, error } = await sb.rpc('gallery_board'); if (error) throw error; B = data; return data; }
+  ui.galleryReload = async () => { await load(); if (String(S.route || '').startsWith('gallery')) render(); };
 
   function people(list) {
     if (!list || !list.length) return '<div class="lbl">Nobody yet. Be the first.</div>';
@@ -56,6 +57,7 @@
     </div>`;
     const hist = (b.history || []).length ? `<div class="card"><h3 class="mb">Past winners</h3>${b.history.map(h => `<div class="gr-hrow"><span class="lbl">${ET(h.week_end, { month: 'short', day: 'numeric' })}</span><span>${h.kind === 'reset' ? 'Reset Series' : h.kind + ' League'}</span><b>@${esc(h.handle)}</b><span class="lbl">${esc(h.prize || '')}</span></div>`).join('')}</div>` : '';
     $('view').innerHTML = `<div class="fade">${reset}${races}${hist}</div>`;
+    if (ui.afterGallery) { try { ui.afterGallery(B); } catch (e) { console.error(e); } }
     const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
     on('grIn', () => setSign(true));
     on('grOut', () => setSign(false));
