@@ -42,7 +42,7 @@
       <div class="chead"><div class="row" style="gap:12px">${ico('gift', 'p', true)}<div><h3>Gallery Reset Series</h3><div class="lbl">Every Sunday at 11:30 PM ET, when the gift gallery resets</div></div></div></div>
       <div class="gr-prize"><span>Winner gets</span><b>${esc(pz.reset || 'Leopard (15K)')}</b></div>
       <div class="row between wrap mt" style="gap:10px"><div><div class="lbl">Next one</div><div class="gr-when">${when(b.week_end)}</div></div><span class="chip blue">${I.clock} in ${left(b.week_end)}</span></div>
-      ${isCreator ? (b.signed_up ? `<div class="gr-in mt">${I.check}<span>You're signed up</span></div><button class="btn block sm mt" id="grOut" type="button">Can't make it</button>` : `<button class="btn primary block mt" id="grIn" type="button">Sign me up</button>`) : ''}
+      ${isCreator ? (b.signed_up ? `<div class="gr-in mt">${I.check}<span>You're signed up</span></div><button class="btn block sm mt" id="grOut" type="button">Can't make it</button>` : `<button class="btn primary block mt" id="grIn" type="button">Sign me up</button>`) : `<button class="btn primary block mt" type="button" disabled>Sign me up</button><p class="tiny dim" style="margin:6px 0 0">Creators sign up with this button. You're seeing the ${b.role} view.</p>`}
       <h4 class="gr-h">${b.signups.length} signed up</h4>
       ${people(b.signups)}
       ${lw ? `<div class="gr-win">${I.trophy}<span><b>@${esc(lw.handle)}</b> won last week${lw.prize ? ' · ' + esc(lw.prize) : ''}</span></div>` : ''}
@@ -121,20 +121,24 @@
     render();
   };
 
-  /* Home: reminder card for creators who haven't signed up, from Friday until the reset */
+  async function promo(where) {
+    if (!S.me || document.getElementById('grHome')) return;
+    const r = S.route; const { data: b } = await sb.rpc('gallery_board');
+    if (!b || S.route !== r) return;
+    const creator = S.me.role === 'creator', ms = new Date(b.week_end) - Date.now();
+    if (where === 'home' && (ms > 2.5 * 864e5 || (creator && b.signed_up))) return;
+    const v = document.querySelector('#view .fade') || $('view'), first = v.querySelector('.card, .hero');
+    const sub = (sameDay(b.week_end) ? 'Tonight' : ET(b.week_end, { weekday: 'long' })) + ' at 11:30 PM ET · winner gets a ' + esc((b.prizes || {}).reset || 'Leopard (15K)');
+    const right = creator ? (b.signed_up ? '<span class="chip green">Signed up</span>' : '<button class="btn primary sm" id="grHomeIn" type="button">Sign up</button>') : '<span class="chip">' + b.signups.length + ' signed up</span>';
+    const html = `<div class="card gr-home" id="grHome"><div class="row" style="gap:12px">${ico('gift', 'p')}<div style="flex:1;min-width:0"><b>Gallery Reset Series</b><div class="lbl">${sub}</div></div>${right}</div></div>`;
+    if (where === 'home' && first) first.insertAdjacentHTML('afterend', html); else v.insertAdjacentHTML('afterbegin', html);
+    const btn = document.getElementById('grHomeIn');
+    if (btn) btn.onclick = async e => { e.stopPropagation(); const { error } = await sb.rpc('gallery_signup', { p_on: true }); if (error) return err(error); toast("You're signed up for Sunday"); btn.outerHTML = '<span class="chip green">Signed up</span>'; };
+    document.getElementById('grHome').onclick = e => { if (!e.target.closest('button')) go('gallery'); };
+  }
+  /* sign-up card on Tournaments (always) and Home (Friday until the reset) */
+  const _tour = P.tournaments;
+  if (_tour) P.tournaments = async (...a) => { await _tour(...a); try { await promo('tournaments'); } catch (e) {} };
   const _home = P.home;
-  if (_home) P.home = async (...a) => {
-    await _home(...a);
-    try {
-      if (!S.me || S.me.role !== 'creator' || document.getElementById('grHome')) return;
-      const r = S.route; const { data: b } = await sb.rpc('gallery_board');
-      if (!b || S.route !== r || b.signed_up) return;
-      const ms = new Date(b.week_end) - Date.now(); if (ms > 2.5 * 864e5) return;
-      const v = document.querySelector('#view .fade') || $('view'), first = v.querySelector('.card, .hero');
-      const html = `<div class="card gr-home" id="grHome"><div class="row" style="gap:12px">${ico('gift', 'p')}<div style="flex:1;min-width:0"><b>Gallery Reset Series</b><div class="lbl">${sameDay(b.week_end) ? 'Tonight' : ET(b.week_end, { weekday: 'long' })} at 11:30 PM ET · winner gets a ${esc((b.prizes || {}).reset || 'Leopard (15K)')}</div></div><button class="btn primary sm" id="grHomeIn" type="button">Sign up</button></div></div>`;
-      if (first) first.insertAdjacentHTML('afterend', html); else v.insertAdjacentHTML('afterbegin', html);
-      document.getElementById('grHomeIn').onclick = async e => { e.stopPropagation(); const { error } = await sb.rpc('gallery_signup', { p_on: true }); if (error) return err(error); toast("You're signed up for Sunday"); const c = document.getElementById('grHome'); if (c) c.remove(); };
-      document.getElementById('grHome').onclick = e => { if (!e.target.closest('button')) go('gallery'); };
-    } catch (e) {}
-  };
+  if (_home) P.home = async (...a) => { await _home(...a); try { await promo('home'); } catch (e) {} };
 })();
