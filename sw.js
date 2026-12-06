@@ -1,5 +1,5 @@
-const C = 'vizzion-v57';
-const SHELL = ['./', 'index.html', 'style.css?v=49', 'core.js?v=49', 'home.js?v=49', 'earn.js?v=49', 'stats.js?v=49', 'compete.js?v=49', 'social.js?v=49', 'more.js?v=49', 'team.js?v=49', 'fun.js?v=49', 'hq.js?v=49', 'mgr.js?v=49', 'profile.js?v=49', 'live.js?v=49', 'admin.js?v=49', 'admin2.js?v=49', 'notify.js?v=49', 'mgr2.js?v=49', 'grow.js?v=49', 'gallery.js?v=49', 'bracket.js?v=49', 'room.js?v=49', 'install.js?v=49', 'manifest.webmanifest', 'icon.png'];
+const C = 'vizzion-v58';
+const SHELL = ['./', 'index.html', 'style.css?v=50', 'core.js?v=50', 'home.js?v=50', 'earn.js?v=50', 'stats.js?v=50', 'compete.js?v=50', 'social.js?v=50', 'more.js?v=50', 'team.js?v=50', 'fun.js?v=50', 'hq.js?v=50', 'mgr.js?v=50', 'profile.js?v=50', 'live.js?v=50', 'admin.js?v=50', 'admin2.js?v=50', 'notify.js?v=50', 'mgr2.js?v=50', 'grow.js?v=50', 'gallery.js?v=50', 'bracket.js?v=50', 'room.js?v=50', 'install.js?v=50', 'manifest.webmanifest', 'icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

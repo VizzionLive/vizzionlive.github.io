@@ -131,11 +131,14 @@
     
     const v = document.querySelector('#view .fade') || $('view'), first = v.querySelector('.card, .hero');
     const sub = (sameDay(b.week_end) ? 'Tonight' : ET(b.week_end, { weekday: 'long' })) + ' at 11:30 PM ET · winner gets a ' + esc((b.prizes || {}).reset || 'Leopard (15K)');
-    const right = creator ? (b.signed_up ? '<span class="chip green">Signed up</span>' : '<button class="btn primary sm" id="grHomeIn" type="button">Sign up</button>') : '<span class="chip">' + b.signups.length + ' signed up</span>';
-    const html = `<div class="card gr-home" id="grHome"><div class="row" style="gap:12px">${ico('gift', 'p')}<div style="flex:1;min-width:0"><b>Gift Gallery Reset Series</b><div class="lbl">${sub}</div></div>${right}</div><div class="lbl" style="margin-top:10px">Plus the weekly league gallery race: first to fill A League wins a ${esc((b.prizes || {}).A || 'Lion (30K)')}, B League a ${esc((b.prizes || {}).B || 'Leopard (15K)')}, C League ${esc((b.prizes || {}).C || 'Flying Jets (5K)')}.</div></div>`;
-    if (where === 'home') v.insertAdjacentHTML('beforeend', html); else v.insertAdjacentHTML('afterbegin', html);
+    const prize = esc((b.prizes || {}).reset || 'Leopard (15K)'), n = (b.signups || []).length;
+    const btnHtml = creator ? (b.signed_up ? `<div class="gr-in mt">${I.check}<span>You're signed up</span></div>` : '<button class="btn primary block mt" id="grHomeIn" type="button">Sign up</button>') : '<button class="btn primary block mt" id="grHomeStaff" type="button">Sign up</button>';
+    const html = `<div class="card gr-promo" id="grHome"><div class="row" style="gap:12px;align-items:flex-start">${ico('gift', 'p', true)}<div style="flex:1;min-width:0"><div class="gr-k">Gift Gallery Reset Series</div><div class="gr-pt">Sign up · winner gets a ${prize}</div><div class="lbl">${sameDay(b.week_end) ? 'Tonight' : ET(b.week_end, { weekday: 'long' })} at 11:30 PM ET · ${n} signed up</div></div></div>${btnHtml}</div>`;
+    if (where === 'home' && first) first.insertAdjacentHTML('afterend', html); else v.insertAdjacentHTML('afterbegin', html);
+    const st = document.getElementById('grHomeStaff');
+    if (st) st.onclick = e => { e.stopPropagation(); toast("Creators tap this to sign up. You're signed in as " + (S.me.role === 'admin' ? 'an admin' : 'a manager') + '.'); };
     const btn = document.getElementById('grHomeIn');
-    if (btn) btn.onclick = async e => { e.stopPropagation(); const { error } = await sb.rpc('gallery_signup', { p_on: true }); if (error) return err(error); toast("You're signed up for Sunday"); btn.outerHTML = '<span class="chip green">Signed up</span>'; };
+    if (btn) btn.onclick = async e => { e.stopPropagation(); const { error } = await sb.rpc('gallery_signup', { p_on: true }); if (error) return err(error); toast("You're signed up for Sunday"); btn.outerHTML = `<div class="gr-in mt">${I.check}<span>You're signed up</span></div>`; };
     document.getElementById('grHome').onclick = e => { if (!e.target.closest('button')) go('gallery'); };
   }
   /* sign-up card on Tournaments (always) and Home (Friday until the reset) */
