@@ -365,7 +365,7 @@ function go(route, fromHash) {
 function setTitle(t) { $('ptitle').textContent = t; }
 function setPreview(h) { S.preview = h || null; statsCache = null; toast(h ? 'Showing stats for @' + h : 'Back to your own stats'); go(S.route, true); }
 
-function start() { wireAuth(); boot(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
+function start() { wireAuth(); boot(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); }); }).catch(() => {}); }
 
 return { sb, $, esc, fmt, short, hrs, hh, usd, etParts, tkParts, dayReset, nextDayStart, today, dayStr, monthKey, monthName, daysIn, dayOfMonth, ago, when, dateNice, toast, err, greet, countParts, countHtml, etMidnight, copyText, I, ico, empty, sh, skel, S, avatar, ringAv, tierOf, tierTag, isStaff, isAdmin, isSupporter, dmChannel, LEVELS, levelOf, myStats, refreshPoints, refreshUnread, refreshNotifs, people, sheet, go, setTitle, claimBadges, openNotifs, setPreview, start, buildNav, loadTeamName, pages: {} };
 })();
