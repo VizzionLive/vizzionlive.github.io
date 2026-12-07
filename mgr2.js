@@ -115,7 +115,7 @@ P.focus = async (arg) => {
       return row(a, `<div class="fis"><span class="chip ${tone} sm">${lbl}</span> ${a.since == null ? 'No LIVE this month' : a.since <= 0 ? 'LIVE today' : 'Last LIVE ' + a.since + 'd ago'} · ${hrs(a.mins7)} this week · ${short(a.c.today_diamonds || 0)} today</div><div class="dots">${dots}<span>last 7 days</span></div>`); }).join('');
   const body = () => focusTab === 'focus' ? focusHtml() : focusTab === 'rank' ? rankHtml() : actHtml();
   const rewire = () => { const fb = $('fBody'); wire(fb); fb.querySelectorAll('#rKind [data-k]').forEach(b => b.onclick = () => { rankKind = b.dataset.k; fb.innerHTML = body(); rewire(); }); };
-  $('view').innerHTML = `<div class="fade">${mgrSel}${head}${tabs}<div id="fBody">${body()}</div><p class="lbl mt" style="text-align:center">Uses this month’s diamonds, valid days and LIVE hours (TikTok day = 7 PM ET). Dots: blue = valid day (1h+), light = went LIVE.</p></div>`;
+  $('view').innerHTML = `<div class="fade">${mgrSel}${head}${tabs}<div id="fBody">${body()}</div><p class="lbl mt" style="text-align:center">Uses this month’s diamonds, valid days and LIVE hours (TikTok day = 11 PM ET). Dots: blue = valid day (1h+), light = went LIVE.</p></div>`;
   const v = $('view'); wire(v.querySelector('.hero') || v); rewire();
   v.querySelectorAll('#fTabs [data-t]').forEach(b => b.onclick = () => { focusTab = b.dataset.t; v.querySelectorAll('#fTabs [data-t]').forEach(x => x.classList.toggle('on', x === b)); $('fBody').innerHTML = body(); rewire(); });
   const sel = $('fMgr'); if (sel) sel.onchange = () => { focusMgr = sel.value; P.focus(); };

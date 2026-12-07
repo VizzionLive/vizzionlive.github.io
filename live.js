@@ -256,11 +256,15 @@ P.rankings = async () => {
   v.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => sheet(`<h3>Change the place</h3><label class="fld mt"><span>Correct place (1–99)</span><input id="ep" type="number" min="1" max="99" value="${b.dataset.pl}"></label><button class="btn gold block" id="eGo">Approve with this place</button>`, (el, close) => el.querySelector('#eGo').onclick = async () => { const pl = +el.querySelector('#ep').value; if (!(pl >= 1 && pl <= 99)) return toast('Place must be 1–99'); const { error } = await sb.rpc('review_rank_claim', { p_id: +b.dataset.ed, p_status: 'approved', p_place: pl }); close(); error ? err(error) : (toast('Approved and paid'), P.rankings()); }));
   v.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => isStaff() && go('creator/' + b.dataset.hc));
 };
+const fbtn = (h, cls = '') => `<a class="fbtn ${cls}" href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener" data-f>Follow</a>`;
+const cdTxt = t => { let s = Math.max(0, Math.floor((t - Date.now()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0'); return d ? `${d}d ${h}h ${p(m)}m` : `${h}h ${p(m)}m ${p(x)}s`; };
+let lbTick = null;
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-f]')) e.stopPropagation(); }, true);
 function brow(r, ours) {
   const img = r.avatar_url ? `<img class="av" src="${esc(r.avatar_url)}" alt="" loading="lazy" style="width:38px;height:38px" onerror="this.style.visibility='hidden'">` : avatar(r.handle, 38);
   return `<div class="li${ours ? ' me' : ''}${ours && isStaff() ? ' click' : ''}"${ours ? ` data-hc="${esc(r.handle)}"` : ''}><div class="row" style="gap:10px"><div class="rk ${r.rank <= 3 ? 'r' + r.rank : ''}">${r.rank}</div>${img}</div>
     <div><div class="t">${esc(r.nickname || '@' + r.handle)}${r.is_live ? ' <span class="livepill">LIVE</span>' : ''}</div><div class="s">@${esc(r.handle)}${ours ? ' · <b style="color:var(--blue2)">Vizzion</b>' : ''}</div></div>
-    <div style="text-align:right"><div class="num">${short(r.score)}</div><div class="tiny" style="color:var(--gold2)">+${short(rankPts(r.rank))}</div></div></div>`;
+    <div style="text-align:right"><div class="num">${short(r.score)}</div><div class="tiny" style="color:var(--gold2)">+${short(rankPts(r.rank))}</div>${fbtn(r.handle)}</div></div>`;
 }
 
 /* ---------- small cards used on other pages ---------- */
@@ -393,17 +397,21 @@ P.board = async (arg) => {
   const me = rows.find(r => r.handle === meH);
   const top = rows.slice(0, 3), rest = rows.slice(3, lbAll ? rows.length : 50);
   const periodLbl = { today: 'today', week: 'this week', month: 'this month', last: 'last month' }[lbMode];
+  const ds = Vz.nextDayStart(), etH = new Date(ds).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/New_York' }) + ' ET';
+  const rsT = lbMode === 'today' ? ds : lbMode === 'week' ? ds + (6 - dow) * 864e5 : (() => { const [y, m] = monthKey(1).split('-').map(Number); return Date.UTC(y, m - 1, 1, 4); })();
+  const rsL = lbMode === 'today' ? 'every day at ' + etH : lbMode === 'week' ? 'Sundays at ' + etH : 'end of the month, ' + etH;
   const pcol = (r, place) => !r ? '<div></div>' : `<div class="pcol p${place} click" data-h="${esc(r.handle)}">${place === 1 ? `<span class="crown">${I.crown}</span>` : ''}<span class="av-ring ${place === 1 ? 'gold' : ''}">${ui.liveAv(r.handle, place === 1 ? 62 : 48)}</span>
-      <div class="h">@${esc(r.handle)}</div><div style="margin-top:4px">${tierTag(r.tier, true)}</div><div class="n">${icon}${bigVal(r)}</div>${mv(r)}<div class="ped"><b>${place}</b></div></div>`;
+      <div class="h">@${esc(r.handle)}</div><div style="margin-top:4px">${tierTag(r.tier, true)}</div><div class="n">${icon}${bigVal(r)}</div>${mv(r)}${r.handle === meH ? '' : fbtn(r.handle, 'sm')}<div class="ped"><b>${place}</b></div></div>`;
   $('view').innerHTML = `<div class="fade">
     <div class="bigseg ${H ? 'hours' : ''}">${[['d', 'Diamonds', 'dia'], ['h', 'LIVE hours', 'clock']].map(([k, l, ic]) => `<button data-k="${k}" class="${k === lbMetric ? 'on' : ''}">${I[ic]}${l}</button>`).join('')}</div>
     <div class="seg full mb">${[['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']].map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${lbMode !== 'last' ? `<div class="lbt">${I.clock}<span>Resets in <b id="lbCd">${cdTxt(rsT)}</b></span><em>${rsL}</em></div>` : ''}
     <div class="chips mb">${['All', ...S.tiers.map(t => t.name)].map(t => `<button data-t="${t}" class="${t === lbTier ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="lbl mb" style="margin-left:4px">${H ? `<b style="color:var(--ink)">${fmt(Math.round(total / 60))} hours</b> LIVE ${periodLbl}` : `<b style="color:var(--ink)">${fmt(total)}</b> diamonds ${periodLbl}`} · ${count} creator${count === 1 ? '' : 's'}${lbMode !== 'last' ? ' · updates every 2 min' : ''}</div>
     ${me ? `<div class="card row between" style="border-color:${H ? 'rgba(74,222,155,.45)' : 'rgba(61,139,255,.4)'}"><div class="row" style="gap:12px">${ringAv(meH, 42)}<div><div class="lbl">Your place ${periodLbl}</div><div style="font:700 20px var(--hd)">#${me.rk} <span class="lbl" style="font:500 13px Inter">of ${count}</span> ${mv(me)}</div></div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
     ${top.length ? `<div class="pod3 ${H ? 'hours' : ''}">${pcol(top[1], 2)}${pcol(top[0], 1)}${pcol(top[2], 3)}</div>` : ''}
     <div class="card tight">${rest.map(r => `<div class="li click ${r.handle === meH ? 'me' : ''}" data-h="${esc(r.handle)}"><div class="row" style="gap:10px"><div class="rkc"><div class="rk">${r.rk}</div>${mv(r)}</div>${ui.liveAv(r.handle, 40)}</div>
-      <div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${sub(r)}</span></div></div><div class="num lbv ${H ? 'hours' : ''}">${icon}${val(r)}</div></div>`).join('') || (top.length ? '' : empty(H ? 'clock' : 'trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today yet.' : 'No stats for this period.'))}</div>
+      <div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${sub(r)}</span></div></div><div style="text-align:right"><div class="num lbv ${H ? 'hours' : ''}">${icon}${val(r)}</div>${r.handle === meH ? '' : fbtn(r.handle)}</div></div>`).join('') || (top.length ? '' : empty(H ? 'clock' : 'trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today yet.' : 'No stats for this period.'))}</div>
     ${!lbAll && rows.length > 50 ? `<button class="btn block" id="lbMore">Show all ${rows.length} creators</button>` : ''}
   </div>`;
   const v = $('view');
@@ -412,6 +420,8 @@ P.board = async (arg) => {
   v.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { lbTier = b.dataset.t; P.board(); });
   v.querySelectorAll('[data-h]').forEach(b => b.onclick = () => go('profile/' + b.dataset.h));
   const m = $('lbMore'); if (m) m.onclick = () => { lbAll = true; P.board(); };
+  clearInterval(lbTick);
+  if (lbMode !== 'last') lbTick = setInterval(() => { const el = document.getElementById('lbCd'); if (!el || !String(S.route || '').startsWith('board')) { clearInterval(lbTick); return; } el.textContent = cdTxt(rsT); if (Date.now() >= rsT) { clearInterval(lbTick); setTimeout(() => { if (String(S.route || '').startsWith('board')) P.board(); }, 90000); } }, 1000);
 };
 
 /* keep numbers fresh: quietly re-draw data pages every 2 minutes while the app is open */

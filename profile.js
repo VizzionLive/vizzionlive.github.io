@@ -60,7 +60,7 @@ P.profile = async (arg) => {
       <div class="phead">
         ${framed(h, 96, p.avatar_url, p.frame || 'classic', live)}
         <div class="pact">${me ? `<button class="btn sm" id="pfEdit">${I.edit || I.gear} Edit profile</button>` : p.on_app && p.user_id && !isSupporter() ? `<button class="btn sm primary" id="pfDm">${I.chat} Message</button>` : ''}
-          <a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(h)}${live ? '/live' : ''}" target="_blank" rel="noopener">${live ? I.live + ' Watch' : I.ext + ' TikTok'}</a></div>
+          <a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(h)}${live ? '/live' : ''}" target="_blank" rel="noopener">${live ? I.live + ' Watch LIVE' : I.ext + (me ? ' Your TikTok' : ' Follow on TikTok')}</a></div>
       </div>
       <div class="pbody">
         <h2>${nameHtml(p.display_name || '@' + h, p.name_style)}</h2>
