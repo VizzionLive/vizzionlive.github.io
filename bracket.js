@@ -66,9 +66,9 @@
     <li>4 groups: two 1v1 semifinals, best of 3. The winners play a 1v1 final, best of 5.</li></ul></div>`;
 
   function eventOf(b) {
-    const lw = b.last_week_end;
+    const lw = b.series_last || b.last_week_end;
     if (Date.now() < new Date(lw).getTime() + 6 * 36e5 && (b.last_bracket || (b.last_signups || []).length)) return { we: lw, st: b.last_bracket, signups: b.last_signups || [] };
-    return { we: b.week_end, st: b.bracket, signups: b.signups || [] };
+    return { we: b.series_week || b.week_end, st: b.bracket, signups: b.signups || [] };
   }
 
   let EV = null;
