@@ -126,3 +126,26 @@
   addLinks();
   if (shouldShow()) setTimeout(() => { if (!el && shouldShow()) open(); }, 1200);
 })();
+
+/* auto-update: when a newer version of the app is published, load it */
+(function () {
+  const vOf = s => +((String(s).match(/core\.js\?v=(\d+)/) || [])[1] || 0);
+  const cur = vOf([...document.scripts].map(s => s.src).join(' '));
+  let shown = false;
+  async function check(reloadNow) {
+    try {
+      const t = await (await fetch('index.html?x=' + Date.now(), { cache: 'no-store' })).text();
+      const v = vOf(t);
+      if (!cur || !v || v <= cur) return;
+      if (reloadNow) { location.reload(); return; }
+      if (shown) return; shown = true;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'upd-bar'; b.textContent = 'New version of Vizzion available · Tap to update';
+      b.onclick = () => location.reload();
+      document.body.appendChild(b);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(true); });
+  setInterval(() => { if (document.visibilityState === 'visible') check(false); }, 3 * 60e3);
+  setTimeout(() => check(false), 15000);
+})();
