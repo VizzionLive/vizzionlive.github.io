@@ -39,6 +39,7 @@
     ${step(2, 'Scroll down and tap <b>Add to Home Screen</b>.', SVG.plus)}
     ${step(3, 'Tap <b>Add</b> in the top right corner.', SVG.check)}
     ${step(4, 'Open <b>Vizzion</b> from your home screen and sign in.', icon)}
+    ${step(5, 'Tap <b>Turn on notifications</b> so you don’t miss anything.', SVG.check)}
   </ol>`;
   const androidSteps = () => `<button id="vziNative" class="btn primary block ${deferred ? '' : 'hide'}" type="button">${SVG.phone} Install Vizzion</button>
     <p id="vziOr" class="vzi-or ${deferred ? '' : 'hide'}">Or from Chrome’s menu</p>
@@ -148,4 +149,135 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(true); });
   setInterval(() => { if (document.visibilityState === 'visible') check(false); }, 3 * 60e3);
   setTimeout(() => check(false), 15000);
+})();
+
+/* phone notifications (Web Push). On iPhone this only works in the Home Screen app (iOS 16.4+) */
+(function () {
+  const KEY = 'vz_push';
+  const ua = navigator.userAgent || '';
+  const IOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const save = v => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(read(), v))); } catch (e) {} };
+  const ub64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const b64u = buf => { let s = ''; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const V = () => window.Vz || {};
+  const say = m => { if (V().toast) V().toast(m); };
+  const bell = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+
+  // on | off | blocked | needs-install | unsupported
+  function state() {
+    if (IOS && !standalone()) return 'needs-install';
+    if (!supported()) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    if (Notification.permission === 'granted' && read().on) return 'on';
+    return 'off';
+  }
+  async function uid() { try { const { data } = await V().sb.auth.getSession(); return data.session && data.session.user.id; } catch (e) { return null; } }
+  async function subscribe() {
+    const sb = V().sb, me = await uid(); if (!sb || !me) throw new Error('Sign in first');
+    const reg = await navigator.serviceWorker.ready;
+    const { data: key, error } = await sb.rpc('push_public_key');
+    if (error || !key) throw new Error('Notifications are not ready yet');
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey && b64u(sub.options.applicationServerKey) !== key) { await sub.unsubscribe().catch(() => {}); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ub64(key) });
+    const j = sub.toJSON();
+    const r = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: ua });
+    if (r.error) throw r.error;
+    save({ on: 1, uid: me, at: Date.now() });
+  }
+  // call straight from a tap: iPhone only shows the Allow box for a direct tap
+  async function enable() {
+    const st = state();
+    if (st === 'needs-install') { if (window.VzInstall) VzInstall.open(); return false; }
+    if (st === 'unsupported') { say('This browser can’t get notifications. Use Safari on iPhone or Chrome on Android.'); return false; }
+    if (st === 'blocked') { help(); return false; }
+    let p = Notification.permission;
+    if (p !== 'granted') p = await Notification.requestPermission();
+    if (p !== 'granted') { if (p === 'denied') help(); return false; }
+    try { await subscribe(); say('Notifications are on'); refresh(); return true; }
+    catch (e) { say('Couldn’t turn on notifications: ' + (e.message || e)); return false; }
+  }
+  async function disable() {
+    try {
+      const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+      if (sub) { await V().sb.rpc('push_unsubscribe', { p_endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {}); }
+    } catch (e) {}
+    save({ on: 0 }); say('Notifications are off'); refresh();
+  }
+  function help() {
+    const t = IOS ? 'Open your iPhone <b>Settings</b> → <b>Notifications</b> → <b>Vizzion</b> → turn on <b>Allow Notifications</b>.' : 'Tap the <b>lock</b> or <b>⋮</b> next to the address bar → <b>Site settings</b> → <b>Notifications</b> → <b>Allow</b>.';
+    if (V().sheet) V().sheet('<h3>Notifications are blocked</h3><p class="lbl" style="margin-top:8px">' + t + '</p><button class="btn primary block mt" data-close>Got it</button>');
+  }
+  function cardHtml() {
+    const st = state();
+    const txt = { on: 'On for this phone. You’ll get a ping for announcements, tournaments, rewards and team updates.',
+      off: 'Get a ping on your phone for announcements, tournaments, rewards and team updates.',
+      blocked: 'Notifications are blocked for Vizzion on this phone.',
+      'needs-install': 'On iPhone, notifications only work in the app on your Home Screen. Add Vizzion to your Home Screen, open it from there, then turn them on here.',
+      unsupported: 'This browser can’t get notifications. Use Safari on iPhone or Chrome on Android.' }[st];
+    const btn = { on: '<div class="g2"><button class="btn" type="button" data-push="test">Send a test</button><button class="btn" type="button" data-push="off">Turn off</button></div>',
+      off: '<button class="btn primary block" type="button" data-push="on">Turn on notifications</button>',
+      blocked: '<button class="btn block" type="button" data-push="help">How to unblock</button>',
+      'needs-install': '<button class="btn primary block" type="button" data-push="install">Show me how</button>', unsupported: '' }[st];
+    return '<div class="card vzp-card"><div class="chead"><h3>Phone notifications</h3><span class="vzp-dot ' + (st === 'on' ? 'on' : '') + '">' + bell + '</span></div><p class="lbl" style="margin:0 0 12px">' + txt + '</p>' + btn + '</div>';
+  }
+  function bind(root) {
+    (root || document).querySelectorAll('[data-push]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.push;
+      if (a === 'on') enable(); else if (a === 'off') disable(); else if (a === 'help') help();
+      else if (a === 'install') { if (window.VzInstall) VzInstall.open(); }
+      else if (a === 'test') { const { error } = await V().sb.rpc('push_test'); say(error ? error.message : 'Test sent. It should pop up in a few seconds.'); }
+    });
+  }
+  function refresh() { document.querySelectorAll('.vzp-card').forEach(c => { const d = document.createElement('div'); d.innerHTML = cardHtml(); const n = d.firstChild; c.replaceWith(n); bind(n); }); }
+
+  function prompt() {
+    if (state() !== 'off' || Notification.permission !== 'default') return;
+    const s = read(); if (s.snooze && Date.now() - s.snooze < 3 * 864e5) return;
+    if (document.querySelector('.vzi') || document.querySelector('.vzp')) return;
+    const sh = document.getElementById('sheet'); if (sh && !sh.classList.contains('hide')) return;
+    const el = document.createElement('div'); el.className = 'vzp';
+    el.innerHTML = '<div class="vzp-card2"><span class="vzp-dot on">' + bell + '</span><div class="vzp-t"><b>Turn on notifications</b><span>Get a ping for announcements, tournaments, rewards and team updates.</span></div><div class="vzp-b"><button class="btn primary" type="button" id="vzpOn">Turn on</button><button class="btn" type="button" id="vzpNo">Not now</button></div></div>';
+    document.body.appendChild(el);
+    const done = () => el.remove();
+    el.querySelector('#vzpOn').onclick = () => { done(); enable(); };
+    el.querySelector('#vzpNo').onclick = () => { save({ snooze: Date.now() }); done(); };
+  }
+  function waitButton() {
+    const w = document.getElementById('wait');
+    if (!w || w.classList.contains('hide') || w.querySelector('.vzp-wait')) return;
+    const st = state(); if (st === 'on' || st === 'unsupported') return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn block vzp-wait'; b.style.marginTop = '12px';
+    b.innerHTML = bell + (st === 'needs-install' ? ' Get the app to be notified when you’re in' : ' Notify me when I’m approved');
+    b.onclick = () => enable().then(ok => { if (ok) b.remove(); });
+    w.appendChild(b);
+  }
+
+  // keep the subscription linked to whoever is signed in on this phone
+  async function resync() {
+    if (!supported() || Notification.permission !== 'granted' || (IOS && !standalone())) return;
+    const me = await uid(); if (!me) return;
+    const s = read(); if (s.on === 0) return;
+    if (s.on && s.uid === me && Date.now() - (s.at || 0) < 864e5) return;
+    try { await subscribe(); } catch (e) {}
+  }
+  const clearBadge = () => { if (document.visibilityState === 'visible' && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); };
+  document.addEventListener('visibilitychange', clearBadge); clearBadge();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const r = e.data && e.data.go; if (r != null && V().go) V().go(r); });
+
+  let tries = 0, prompted = false;
+  const tick = setInterval(async () => {
+    tries++;
+    waitButton();
+    const S = V().S;
+    if (S && S.me && S.me.id && document.getElementById('view')) {
+      if (!prompted) { prompted = true; resync(); setTimeout(prompt, 5000); }
+    }
+    if (tries > 600) clearInterval(tick);
+  }, 2000);
+
+  window.VzPush = { state, enable, disable, cardHtml, bind, refresh };
 })();

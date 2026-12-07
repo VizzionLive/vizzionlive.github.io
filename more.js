@@ -15,7 +15,7 @@ P.you = P.more = async () => {
   const sup = isSupporter();
   const s = sup ? null : await myStats();
   const tier = s ? tierOf(s.last) : null;
-  const grid = sup ? [[S.teamName || 'Fan club', [['fan', 'Home', 'home', 'p'], ['fanchat', S.teamName ? 'Team chat' : 'Fan chat', 'chat', 'b'], ['account', 'Account', 'gear', 'v']]]] : GRID.concat(isStaff() ? [['Staff', [['hq', 'Manager HQ', 'rocket', 'b'], ['mrewards', 'Rewards', 'gift', 'g'], ['focus', 'Rank-up', 'target', 'b'], ['incremental', 'Incremental', 'chart', 'v'], ['recruits', 'Recruits', 'rocket', 'gr'], ...(isAdmin() ? [['flags', 'Flags', 'shield', 'r']] : []), ['team', isAdmin() ? 'All creators' : 'My creators', 'users', 'b'], ['scout', 'Scout', 'target', 'o'], ['pipeline', 'Pipeline', 'link', 'p'], ['scripts', 'DM scripts', 'chat', 'v'], ['admin', isAdmin() ? 'Admin' : 'Review', 'shield', 'gr']]]] : []);
+  const grid = sup ? [[S.teamName || 'Fan club', [['fan', 'Home', 'home', 'p'], ['fanchat', S.teamName ? 'Team chat' : 'Fan chat', 'chat', 'b'], ['account', 'Account', 'gear', 'v']]]] : GRID.concat(isStaff() ? [['Staff', [['hq', 'Manager HQ', 'rocket', 'b'], ['alerts', 'Alerts', 'bolt', 'r'], ['mrewards', 'Rewards', 'gift', 'g'], ['focus', 'Rank-up', 'target', 'b'], ['incremental', 'Incremental', 'chart', 'v'], ['recruits', 'Recruits', 'rocket', 'gr'], ...(isAdmin() ? [['flags', 'Flags', 'shield', 'r']] : []), ['team', isAdmin() ? 'All creators' : 'My creators', 'users', 'b'], ['scout', 'Scout', 'target', 'o'], ['pipeline', 'Pipeline', 'link', 'p'], ['admin', isAdmin() ? 'Admin' : 'Review', 'shield', 'gr']]]] : []);
   $('view').innerHTML = `<div class="fade">
     <div class="hero" style="text-align:center">
       <div style="display:flex;justify-content:center;margin-bottom:12px">${ringAv(S.me.tiktok_handle, 84, sup ? 'pink' : tier && tier.rank >= 3 ? 'gold' : '')}</div>
@@ -60,8 +60,10 @@ P.account = async () => {
       <label class="fld"><span>Email</span><input value="${esc(S.me.email || '')}" disabled></label>
       <button class="btn primary block" id="aSave">Save changes</button></div>
     ${standalone ? '' : `<div class="card"><div class="chead"><h3>Add Vizzion to your home screen</h3>${ico('share', 'b')}</div><p class="lbl" style="margin:0 0 12px">It opens full screen like a normal app, one tap from your home screen.</p><button class="btn primary block" type="button" onclick="VzInstall.open()">Show me how</button></div>`}
+    ${window.VzPush ? VzPush.cardHtml() : ''}
     <button class="btn block" id="aOut">${I.out} Sign out</button>
   </div>`;
+  if (window.VzPush) VzPush.bind($('view'));
   $('avIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     toast('Uploading…');

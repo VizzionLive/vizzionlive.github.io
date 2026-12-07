@@ -1,4 +1,4 @@
-/* Vizzion · pop-ups for announcements & tournaments, Manager HQ, Scout (tik.tools league boards), recruiting Pipeline, DM scripts */
+/* Vizzion · pop-ups for announcements & tournaments, Manager HQ, Scout (tik.tools league boards), recruiting Pipeline */
 (() => {
 const { sb, $, esc, fmt, short, hrs, hh, ago, when, dateNice, toast, err, I, ico, empty, sh, S, avatar, ringAv, isStaff, isAdmin, isSupporter, people, sheet, go, setTitle, monthKey, monthName, today, tierOf, tierTag, copyText, countHtml } = Vz;
 const P = Vz.pages, ui = Vz.ui = Vz.ui || {};
@@ -344,13 +344,13 @@ async function profileSheet(h, r = {}) {
     ${p ? `<div class="tip">${I.link}<span>${mine ? 'In your pipeline' : 'Claimed by ' + esc(ppl[p.owner] ? (ppl[p.owner].display_name || '@' + ppl[p.owner].tiktok_handle) : 'another manager')} · ${esc(stageLbl(p.stage))}</span></div>` : ''}
     <div class="g2 mt">
       <a class="btn" href="${tiktok(h)}" target="_blank" rel="noopener">${I.ext} TikTok</a>
-      ${r.live ? `<a class="btn" href="${tiktok(h)}/live" target="_blank" rel="noopener">${I.live} Watch LIVE</a>` : `<button class="btn" id="psDm">${I.copy} Copy first DM</button>`}
+      ${r.live ? `<a class="btn" href="${tiktok(h)}/live" target="_blank" rel="noopener">${I.live} Watch LIVE</a>` : `<button class="btn" id="psDm">${I.link} Copy invite</button>`}
     </div>
     ${S.live[h] ? '' : p ? (mine ? `<button class="btn primary block mt" id="psOpen">Open in pipeline</button>` : '') : `<button class="btn primary block mt" id="psAdd">${I.plus} Add to my pipeline</button>`}`, (el, close) => {
     const a = el.querySelector('#psAdd'); if (a) a.onclick = async () => { if (await addProspect({ ...r, h, nick: prof?.nickname || r.nick, img, followers: st.followerCount }, r.metric ? 'Scout' : 'Added by hand')) { close(); if (S.route.startsWith('pipeline')) P.pipeline(); } };
     const o = el.querySelector('#psOpen'); if (o) o.onclick = () => { close(); go('pipeline'); setTimeout(() => prospectSheet(p.id), 700); };
     queueChecks([h], true);
-    const d = el.querySelector('#psDm'); if (d) d.onclick = async () => { const s = await scripts(); copyText(fill(s[0].body, { name: prof?.nickname || r.nick || h })); toast('First message copied'); };
+    const d = el.querySelector('#psDm'); if (d) d.onclick = () => { copyText(inviteLink()); toast('Invite link copied'); };
   });
 }
 
@@ -376,7 +376,7 @@ P.pipeline = async () => {
     <div class="hero pipe"><div class="row between"><span class="cap" style="color:#E3C8FF">${plMine ? 'Your' : 'Team'} recruiting pipeline</span>${ico('link', 'p', true)}</div>
       <div class="pfun">${STAGES.slice(0, 5).map(([k, l]) => `<div data-st="${k}" class="${plStage === k ? 'on' : ''}"><b>${cnt(k)}</b><span>${l}</span></div>`).join('<i>›</i>')}</div>
       <div class="lbl" style="margin-top:10px">${conv('new', 'contacted')}% get a message · ${conv('contacted', 'talking')}% reply · ${conv('new', 'joined')}% join</div></div>
-    <div class="row mb" style="gap:8px"><button class="btn primary" style="flex:1" id="plAdd">${I.plus} Add a creator</button><button class="btn" style="flex:1" data-go7="scout">${I.target} Scout</button><button class="btn" data-go7="scripts" aria-label="DM scripts">${I.chat}</button></div>
+    <div class="row mb" style="gap:8px"><button class="btn primary" style="flex:1" id="plAdd">${I.plus} Add a creator</button><button class="btn" style="flex:1" data-go7="scout">${I.target} Scout</button></div>
     ${dueList.length ? `<div class="annbar" id="plDue" style="border-color:rgba(245,196,81,.45);background:linear-gradient(90deg,rgba(245,196,81,.16),rgba(245,196,81,.03))">${ico('clock', 'g')}<div style="flex:1"><div class="t">${dueList.length} follow-up${dueList.length === 1 ? '' : 's'} due</div><div class="lbl">Don't let them go cold</div></div><span class="muted">${I.chev}</span></div>` : ''}
     <div class="row between mb" style="gap:8px"><div class="seg">${[['active', 'Active'], ['joined', 'Joined ' + cnt('joined')], ['passed', 'Passed']].map(([k, l]) => `<button data-st="${k}" class="${plStage === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="seg">${[[true, 'Mine'], [false, 'Team']].map(([k, l]) => `<button data-mine="${k}" class="${plMine === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -412,7 +412,7 @@ async function prospectSheet(id) {
       ${isAdmin() ? `<label class="fld"><span>Owner</span><select id="psO">${staff.map(x => `<option value="${x.id}" ${x.id === p.owner ? 'selected' : ''}>${esc(x.display_name || '@' + x.tiktok_handle)}</option>`).join('')}</select></label>` : `<div class="fld"><span>Owner</span><div class="inp" style="display:flex;align-items:center">${esc(ppl[p.owner] ? (ppl[p.owner].display_name || '@' + ppl[p.owner].tiktok_handle) : '–')}</div></div>`}</div>
     <label class="fld"><span>Notes</span><textarea id="psT" placeholder="What did they say? What do they want?" ${can ? '' : 'disabled'}>${esc(p.notes || '')}</textarea></label>
     ${can ? '<button class="btn primary block" id="psSave">Save</button>' : ''}
-    <div class="g3 mt"><a class="btn sm" href="${tiktok(p.handle)}" target="_blank" rel="noopener">${I.ext} TikTok</a><button class="btn sm" id="psCopy">${I.copy} DM</button><button class="btn sm" id="psLink">${I.link} Invite</button></div>
+    <div class="g2 mt"><a class="btn sm" href="${tiktok(p.handle)}" target="_blank" rel="noopener">${I.ext} TikTok</a><button class="btn sm" id="psLink">${I.link} Invite</button></div>
     <div class="cap" style="margin:18px 0 8px">History</div>
     <div class="tline">${(ev || []).map(e => `<div><i></i><div><b>${esc(e.kind === 'stage' ? 'Moved: ' + String(e.body || '').replace(/\b(new|contacted|talking|invited|joined|passed)\b/g, m => stageLbl(m)) : e.kind === 'added' ? 'Added from ' + e.body : e.kind === 'joined' ? 'Joined · ' + e.body : e.kind === 'note' ? 'Note' : e.body || e.kind)}</b><span>${ago(e.created_at)}${e.actor && ppl[e.actor] ? ' · ' + esc(ppl[e.actor].display_name || '@' + ppl[e.actor].tiktok_handle) : ''}</span>${e.kind === 'note' && e.body ? `<p>${esc(e.body)}</p>` : ''}</div></div>`).join('') || '<div class="lbl">No history yet</div>'}</div>
     ${can ? `<button class="btn no block mt" id="psDel">Remove from pipeline</button>` : ''}`, (el, close) => {
@@ -428,43 +428,11 @@ async function prospectSheet(id) {
       if (stage === 'joined' && p.stage !== 'joined') conf(80);
       close(); toast('Saved'); if (S.route.startsWith('pipeline')) P.pipeline();
     };
-    el.querySelector('#psCopy').onclick = async () => { const s = await scripts(), pick = p.stage === 'new' ? 0 : p.stage === 'contacted' ? 3 : p.stage === 'talking' ? 1 : 2; copyText(fill(s[pick].body, { name: p.nickname || p.handle })); toast('"' + s[pick].title + '" copied'); };
     el.querySelector('#psLink').onclick = () => { copyText(inviteLink()); toast('Invite link copied'); };
     const dl = el.querySelector('#psDel'); if (dl) dl.onclick = async () => { const { error } = await sb.from('prospects').delete().eq('id', p.id); if (error) return err(error); close(); toast('Removed'); if (S.route.startsWith('pipeline')) P.pipeline(); };
   });
 }
 ui.prospectSheet = prospectSheet;
 
-/* =====================================================================
-   DM SCRIPTS (admin can edit the team versions)
-   ===================================================================== */
-const DEFAULT_SCRIPTS = [
-  { title: 'First message', when: 'Cold DM after you watch them LIVE', body: "Hey {name}! I'm {me} from Vizzion Live, a TikTok LIVE agency. Just caught your stream and you've got real energy. We help creators grow with 1-on-1 coaching, battle support and rewards like coin gifts. Open to a quick chat about it?" },
-  { title: 'They replied', when: 'Explain the value, keep it short', body: "Love it! Quick version: you get me as your manager, our app with your live stats and rewards, help with battles and TikTok events, and a community of creators to battle with. Want me to send your invite so you can see it?" },
-  { title: 'Send the invite', when: 'Once they say yes', body: "Here's your invite: {link}\nSign up with your TikTok @ and you'll land on my team automatically. I'll message you as soon as you're in 🙌" },
-  { title: 'Follow-up', when: 'No reply after 2-3 days', body: "Hey {name}, just bumping this in case it got buried! Happy to walk you through how Vizzion works, no pressure at all." },
-  { title: 'After a big LIVE', when: 'Warm reconnect', body: "{name} that LIVE was crazy 🔥 You're exactly the kind of creator we love working with. If you ever want a team behind your battles, I'm here." },
-  { title: 'Welcome aboard', when: 'Right after they join', body: "Welcome to Vizzion, {name}! 🎉 I'm your manager. Open the app, set your photo, and check Tasks for your first rewards. Message me anytime." }
-];
-async function scripts() { const s = await ui.content('dm_scripts'); return Array.isArray(s) && s.length ? s : DEFAULT_SCRIPTS; }
-const fill = (t, v) => t.replace(/\{name\}/g, v.name || 'there').replace(/\{me\}/g, (S.me.display_name || '@' + S.me.tiktok_handle).split(' ')[0]).replace(/\{link\}/g, inviteLink());
-P.scripts = async () => {
-  if (!isStaff()) return go('home');
-  setTitle('DM scripts');
-  const list = await scripts();
-  $('view').innerHTML = `<div class="fade">
-    <div class="hero violet"><div class="cap" style="color:#C9B8FF">Recruiting playbook</div><h2 style="font-size:21px;margin-top:6px">Messages that get replies</h2><p class="lbl" style="margin:6px 0 0">Tap Copy and paste into TikTok DMs. Your name and invite link fill in for you.</p></div>
-    <div class="card"><div class="chead"><div><h3>Your invite link</h3><div class="lbl">Creators who sign up with it join your team</div></div>${ico('link', 'gr')}</div><div class="inp" style="font-size:12.5px;word-break:break-all;height:auto;padding:10px 12px">${esc(inviteLink())}</div><div class="g2 mt"><button class="btn" id="slCopy">${I.copy} Copy</button><button class="btn" id="slQr">${I.qr} QR code</button></div></div>
-    ${list.map((s, i) => `<div class="card script"><div class="row between"><div><div class="cap">${i + 1} · ${esc(s.when || '')}</div><h3 style="margin-top:4px">${esc(s.title)}</h3></div><button class="btn sm primary" data-cp="${i}">${I.copy} Copy</button></div><p>${esc(fill(s.body, { name: 'Sam' })).replace(/\n/g, '<br>')}</p></div>`).join('')}
-    ${isAdmin() ? `<button class="btn block" id="slEdit">${I.gear} Edit scripts for the whole team</button>` : ''}
-  </div>`;
-  $('view').querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { copyText(fill(list[+b.dataset.cp].body, { name: '' }).replace(/Hey !/, 'Hey!').replace(/^ /, '')); toast('Copied'); });
-  $('slCopy').onclick = () => { copyText(inviteLink()); toast('Invite link copied'); };
-  $('slQr').onclick = () => sheet(`<h3>Your invite QR</h3><p class="lbl">Show this on your LIVE or send a screenshot.</p><div id="slQrBox" style="background:#fff;padding:14px;border-radius:18px;width:max-content;margin:14px auto"></div><button class="btn block" data-close>Done</button>`, el => { try { new QRCode(el.querySelector('#slQrBox'), { text: inviteLink(), width: 200, height: 200 }); } catch (e) {} });
-  const ed = $('slEdit'); if (ed) ed.onclick = () => sheet(`<h3>Edit team scripts</h3><p class="lbl">Use {name}, {me} and {link}. Every manager sees these.</p>${list.map((s, i) => `<label class="fld mt"><span>${esc(s.title)}</span><textarea data-ed="${i}" style="min-height:110px">${esc(s.body)}</textarea></label>`).join('')}<button class="btn primary block mt" id="slSave">Save for everyone</button>`, (el, close) => el.querySelector('#slSave').onclick = async () => {
-    const next = list.map((s, i) => ({ ...s, body: el.querySelector(`[data-ed="${i}"]`).value.trim() || s.body }));
-    const { error } = await sb.from('content').upsert({ slug: 'dm_scripts', data: next, updated_at: new Date().toISOString() });
-    if (error) return err(error); ui.clearContent && ui.clearContent('dm_scripts'); close(); toast('Saved for the whole team'); P.scripts();
-  });
-};
+P.scripts = () => go('hq');
 })();
