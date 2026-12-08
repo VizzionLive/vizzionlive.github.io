@@ -1,4 +1,4 @@
-/* Vizzion · manager tools: rank-up & focus, incremental (no money), 8-recruit goal, owner flags */
+/* Vizzion · manager tools: rank-up & focus, incremental (no money), 8-recruit goal, owner flags, creator coins */
 (() => {
 const { sb, $, esc, fmt, short, hrs, ago, toast, err, I, empty, S, avatar, isStaff, isAdmin, sheet, go, setTitle, tierOf, tierTag, monthName } = Vz;
 const P = Vz.pages, ui = Vz.ui = Vz.ui || {};
@@ -210,5 +210,56 @@ P.flags = async () => {
   </div>`;
   const v = $('view'); wire(v);
   v.querySelectorAll('[data-va]').forEach(b => b.onclick = () => ui.enterViewAs && ui.enterViewAs(b.dataset.va));
+};
+/* ================= Creator coins (admin) ================= */
+P.coins = async () => {
+  setTitle('Creator coins');
+  if (!isAdmin()) return go('hq');
+  $('view').innerHTML = '<div class="empty">Loading…</div>';
+  const [ppl, { data: bal, error }, { data: rw }, { data: pend }] = await Promise.all([
+    Vz.people(true),
+    sb.from('points_balance').select('user_id,balance,earned'),
+    sb.from('rewards').select('name,cost').eq('active', true).order('cost'),
+    sb.from('redemptions').select('user_id,reward_name,cost,created_at').eq('status', 'pending').order('created_at')]);
+  if (error) return $('view').innerHTML = `<div class="card">${empty('help', 'Could not load coins', error.message)}</div>`;
+  const rewards = rw || [], low = rewards.length ? rewards[0].cost : 0;
+  const req = {}; (pend || []).forEach(r => (req[r.user_id] = req[r.user_id] || []).push(r));
+  const bmap = Object.fromEntries((bal || []).map(r => [r.user_id, r]));
+  const rows = Object.values(ppl).map(p => {
+    const x = bmap[p.id] || {}, coins = x.balance || 0;
+    const can = rewards.filter(r => r.cost <= coins);
+    return { p, coins, earned: x.earned || 0, best: can[can.length - 1] || null, next: rewards.find(r => r.cost > coins) || null, req: req[p.id] || [] };
+  }).filter(r => r.p.role === 'creator' || r.coins > 0)
+    .sort((a, c) => c.coins - a.coins || String(a.p.tiktok_handle).localeCompare(String(c.p.tiktok_handle)));
+  const total = rows.reduce((s, r) => s + Math.max(0, r.coins), 0), canN = rows.filter(r => r.best).length, reqN = (pend || []).length, reqP = rows.filter(r => r.req.length).length;
+  let f = reqP ? 'req' : canN ? 'can' : 'all';
+  $('view').innerHTML = `<div class="fade">
+    <div class="hero"><div class="capx">Coins creators can spend in Rewards</div>
+      <div class="fstats" style="grid-template-columns:repeat(3,1fr)"><div><b>${short(total)}</b><span>coins total</span></div><div><b class="up">${canN}</b><span>can redeem now</span></div><div><b>${reqN}</b><span>waiting to send</span></div></div>
+      ${reqN ? `<button class="btn gold block mt" id="coSend">${I.gift} Send ${reqN} requested reward${reqN > 1 ? 's' : ''}</button>` : ''}
+      <p class="lbl" style="margin-top:10px">Cheapest reward is ${fmt(low)} coins. Tap a creator to open their page.</p></div>
+    <div class="seg full mb" id="coSeg">${[['req', 'Requested', reqP], ['can', 'Can redeem', canN], ['all', 'Everyone', rows.length]].map(([k, l, n]) => `<button data-cf="${k}">${l} · ${n}</button>`).join('')}</div>
+    <input class="inp mb" id="coQ" placeholder="Search @username">
+    <div class="card tight" id="coL"></div></div>`;
+  const line = r => {
+    const h = r.p.tiktok_handle || '';
+    const status = r.best ? `Can get: ${esc(r.best.name)}` : r.next ? `${fmt(r.next.cost - r.coins)} more for ${esc(r.next.name)}` : 'No rewards set up';
+    return `<div class="li click" data-c="${esc(h)}" style="grid-template-columns:auto minmax(0,1fr) auto">${avatar(h)}<div><div class="t">@${esc(h)} ${r.req.length ? '<span class="chip gold">Requested</span>' : r.best ? '<span class="chip green">Can redeem</span>' : ''}</div>
+      <div class="s">${status}${r.p.manager_group ? ' · ' + esc(r.p.manager_group) : ''}</div>
+      ${!r.best && r.next ? fbar(r.coins / r.next.cost) : ''}
+      ${r.req.length ? `<div class="s">Asked for ${r.req.map(q => esc(q.reward_name)).join(', ')} · ${ago(r.req[0].created_at)}</div>` : ''}</div>
+      <div style="text-align:right"><b style="font:800 17px var(--hd)">${fmt(r.coins)}</b><div class="s">${short(r.earned)} earned</div></div></div>`;
+  };
+  const draw = () => {
+    const q = $('coQ').value.trim().replace(/^@/, '').toLowerCase();
+    $('coSeg').querySelectorAll('[data-cf]').forEach(b => b.classList.toggle('on', b.dataset.cf === f));
+    const list = rows.filter(r => (f === 'all' || (f === 'can' ? r.best : r.req.length)) && (!q || String(r.p.tiktok_handle).toLowerCase().includes(q) || String(r.p.display_name || '').toLowerCase().includes(q)));
+    $('coL').innerHTML = list.map(line).join('') || empty('coin', f === 'req' ? 'No requests right now' : f === 'can' ? 'No one can redeem yet' : 'No creators found', '');
+    $('coL').querySelectorAll('[data-c]').forEach(el => el.onclick = () => go('creator/' + el.dataset.c));
+  };
+  $('coSeg').querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { f = b.dataset.cf; draw(); });
+  $('coQ').oninput = draw;
+  if ($('coSend')) $('coSend').onclick = () => go('admin/rewards');
+  draw();
 };
 })();

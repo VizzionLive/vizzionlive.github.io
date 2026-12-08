@@ -3,7 +3,8 @@ const { sb, $, esc, fmt, short, hrs, ago, when, dateNice, monthKey, monthName, t
 const P = Vz.pages;
 let tab = null;
 
-P.admin = async () => {
+P.admin = async (arg) => {
+  if (arg) tab = arg;
   const admin = isAdmin();
   const tabs = admin ? [['pending','Approvals'],['members','Members'],['managers','Managers'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['trip','Trip'],['badges','Badges'],['roster','Backstage']]
                      : [['members','My creators'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments']];
