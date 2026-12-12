@@ -39,7 +39,7 @@
   }
 
   function render() {
-    const b = B, isCreator = b.role === 'creator', pz = b.prizes || {}, SW = b.series_week || b.week_end, SL = b.series_last || b.last_week_end, lw = b.series_last_winner || (b.last_winners || {}).reset;
+    const b = B, isCreator = b.can_enter != null ? !!b.can_enter : b.role === 'creator', pz = b.prizes || {}, SW = b.series_week || b.week_end, SL = b.series_last || b.last_week_end, lw = b.series_last_winner || (b.last_winners || {}).reset;
     const reset = `<div class="card">
       <div class="chead"><div class="row" style="gap:12px">${ico('gift', 'p', true)}<div><h3>Gallery Reset Series</h3><div class="lbl">Every Sunday at 11:30 PM ET, when the gift gallery resets</div></div></div></div>
       <div class="gr-prize"><span>Winner gets</span><b>${esc(pz.reset || 'Leopard (15K)')}</b></div>
@@ -128,7 +128,7 @@
     if (!S.me || document.getElementById('grHome')) return;
     const r = S.route; const { data: b } = await sb.rpc('gallery_board');
     if (!b || S.route !== r) return;
-    const SW = b.series_week || b.week_end, creator = S.me.role === 'creator', ms = new Date(SW) - Date.now();
+    const SW = b.series_week || b.week_end, creator = b.can_enter != null ? !!b.can_enter : S.me.role === 'creator', ms = new Date(SW) - Date.now();
     
     const v = document.querySelector('#view .fade') || $('view'), first = v.querySelector('.card, .hero');
     const sub = (sameDay(SW) ? 'Tonight' : dayLbl(SW)) + ' at 11:30 PM ET · winner gets a ' + esc((b.prizes || {}).reset || 'Leopard (15K)');
