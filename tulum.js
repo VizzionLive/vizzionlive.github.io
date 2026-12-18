@@ -77,7 +77,7 @@
     const spots = inf.spots ? ` · ${inf.spots} Vizzion spots` : '';
     const count = st === 'soon' ? `<div class="tl-cap">Starts in</div><div id="tlCount">${countHtml(start)}</div>` : '';
     const foot = st === 'soon' ? `<div class="tl-n">${n ? fmt(n) + ' signed up so far' : 'Be the first to sign up'}${spots}</div>${mine && inf.spots ? `<div class="tl-n" style="margin-top:4px">You'll hear from us if you get one of the ${inf.spots} spots.</div>` : ''}` : '';
-    return `<div class="tl-card${big ? ' big' : ''}" id="${big ? 'tlPage' : 'tlHome'}">
+    return `<div class="tl-card${big ? ' tl-big' : ''}" id="${big ? 'tlPage' : 'tlHome'}">
       <div class="tl-sky"><i class="tl-sun"></i>${palm('l')}${palm('r')}<i class="tl-sea"></i>
         <div class="tl-top"><div class="tl-k">${esc(p.k)}</div>${p.q ? `<div class="tl-q">${esc(p.q)}</div>` : ''}</div></div>
       <div class="tl-body">
