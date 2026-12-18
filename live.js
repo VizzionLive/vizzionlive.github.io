@@ -385,7 +385,7 @@ P.board = async (arg) => {
   rows.forEach((r, i) => r.rk = i + 1);
   const pr = Object.entries(prev).filter(([, v]) => v[key] > 0).sort((a, b) => b[1][key] - a[1][key]);
   const prevRank = Object.fromEntries(pr.map(([h], i) => [h, i + 1]));
-  const total = rows.reduce((a, r) => a + r[key], 0), count = rows.length;
+  const allRows = rows, tenth = rows[9];
   if (lbTier !== 'All') rows = rows.filter(r => r.tier === lbTier);
   const H = lbMetric === 'h';
   const val = r => H ? hrs(r.live_minutes) : short(r.diamonds);
@@ -394,8 +394,9 @@ P.board = async (arg) => {
   const icon = H ? I.clock : I.dia;
   const mv = r => { if (lbMode === 'last') return ''; const p = prevRank[r.handle]; if (!p) return '<span class="mv new">NEW</span>'; const d = p - r.rk; return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv down">▼${-d}</span>` : '<span class="mv same">–</span>'; };
   const meH = String(S.preview || S.me.tiktok_handle).toLowerCase();
-  const me = rows.find(r => r.handle === meH);
-  const top = rows.slice(0, 3), rest = rows.slice(3, lbAll ? rows.length : 50);
+  const me = allRows.find(r => r.handle === meH);
+  const gap = me && tenth && me.rk > 10 ? (H ? hrs(Math.max(1, tenth.live_minutes - me.live_minutes + 1)) + ' LIVE' : fmt(Math.max(1, tenth.diamonds - me.diamonds + 1)) + ' diamonds') : '';
+  const top = rows.slice(0, 3), rest = rows.slice(3, 10);
   const periodLbl = { today: 'today', week: 'this week', month: 'this month', last: 'last month' }[lbMode];
   const ds = Vz.nextDayStart(), etH = new Date(ds).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/New_York' }) + ' ET';
   const rsT = lbMode === 'today' ? ds : lbMode === 'week' ? ds + (6 - dow) * 864e5 : (() => { const [y, m] = monthKey(1).split('-').map(Number); return Date.UTC(y, m - 1, 1, 4); })();
@@ -407,12 +408,12 @@ P.board = async (arg) => {
     <div class="seg full mb">${[['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']].map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${lbMode !== 'last' ? `<div class="lbt">${I.clock}<span>Resets in <b id="lbCd">${cdTxt(rsT)}</b></span><em>${rsL}</em></div>` : ''}
     <div class="chips mb">${['All', ...S.tiers.map(t => t.name)].map(t => `<button data-t="${t}" class="${t === lbTier ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div class="lbl mb" style="margin-left:4px">${H ? `<b style="color:var(--ink)">${fmt(Math.round(total / 60))} hours</b> LIVE ${periodLbl}` : `<b style="color:var(--ink)">${fmt(total)}</b> diamonds ${periodLbl}`} · ${count} creator${count === 1 ? '' : 's'}${lbMode !== 'last' ? ' · updates every 2 min' : ''}</div>
-    ${me ? `<div class="card row between" style="border-color:${H ? 'rgba(74,222,155,.45)' : 'rgba(61,139,255,.4)'}"><div class="row" style="gap:12px">${ringAv(meH, 42)}<div><div class="lbl">Your place ${periodLbl}</div><div style="font:700 20px var(--hd)">#${me.rk} <span class="lbl" style="font:500 13px Inter">of ${count}</span> ${mv(me)}</div></div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
+    <div class="lbl mb" style="margin-left:4px">Top 10 ${periodLbl}${lbMode !== 'last' ? ' · updates every 2 min' : ''}</div>
+    ${me ? `<div class="card row between" style="border-color:${H ? 'rgba(74,222,155,.45)' : 'rgba(61,139,255,.4)'}"><div class="row" style="gap:12px">${ringAv(meH, 42)}<div><div class="lbl">Your place ${periodLbl}</div><div style="font:700 20px var(--hd)">#${me.rk} ${mv(me)}</div>${gap ? `<div class="lbl" style="margin-top:2px">${gap} away from the top 10</div>` : me.rk <= 10 ? '<div class="lbl" style="margin-top:2px">You\'re in the top 10</div>' : ''}</div></div><div class="num" style="font-size:18px">${val(me)}</div></div>` : ''}
     ${top.length ? `<div class="pod3 ${H ? 'hours' : ''}">${pcol(top[1], 2)}${pcol(top[0], 1)}${pcol(top[2], 3)}</div>` : ''}
     <div class="card tight">${rest.map(r => `<div class="li click ${r.handle === meH ? 'me' : ''}" data-h="${esc(r.handle)}"><div class="row" style="gap:10px"><div class="rkc"><div class="rk">${r.rk}</div>${mv(r)}</div>${ui.liveAv(r.handle, 40)}</div>
       <div><div class="t">@${esc(r.handle)}</div><div class="s">${tierTag(r.tier, true)} <span style="margin-left:6px">${sub(r)}</span></div></div><div style="text-align:right"><div class="num lbv ${H ? 'hours' : ''}">${icon}${val(r)}</div>${r.handle === meH ? '' : fbtn(r.handle)}</div></div>`).join('') || (top.length ? '' : empty(H ? 'clock' : 'trophy', 'No one yet', lbMode === 'today' ? 'Nobody has gone LIVE today yet.' : 'No stats for this period.'))}</div>
-    ${!lbAll && rows.length > 50 ? `<button class="btn block" id="lbMore">Show all ${rows.length} creators</button>` : ''}
+    
   </div>`;
   const v = $('view');
   v.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { lbMode = b.dataset.m; P.board(); });
