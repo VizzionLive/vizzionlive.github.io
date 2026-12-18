@@ -26,7 +26,7 @@ function showPopup(p) {
   const [c1, c2] = TONES[p.tone] || TONES.blue, isT = p.kind === 'tournament';
   const ov = document.createElement('div'); ov.className = 'pop'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   const closes = p.signup_closes ? new Date(p.signup_closes).getTime() : null;
-  const range = p.starts_on ? `${dateNice(p.starts_on)}${p.ends_on ? ' – ' + dateNice(p.ends_on) : ''}` : '';
+  const range = p.starts_on ? `${dateNice(p.starts_on)}${p.ends_on && p.ends_on !== p.starts_on ? ' – ' + dateNice(p.ends_on) : ''}` : '';
   const elig = isT && (p.min_diamonds || p.max_diamonds) ? (p.max_diamonds ? `${short(p.min_diamonds || 0)} – ${short(p.max_diamonds)} diamonds last month` : `${short(p.min_diamonds)}+ diamonds last month`) : '';
   ov.innerHTML = `<div class="popcard" style="--c1:${c1};--c2:${c2}">
     <button class="popx" aria-label="Close">${I.x}</button>
