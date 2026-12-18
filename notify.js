@@ -174,7 +174,7 @@ const msgSeen = {};
 async function onMsg(m) {
   if (!S.me || !m || m.sender_id === S.me.id || m.kind === 'join') return;
   const ch = String(m.channel || '');
-  const dm = ch.startsWith('dm:') && ch.includes(S.me.id), team = ch.startsWith('team:') && ch !== 'team:' + m.sender_id;
+  const dm = ch.startsWith('dm:') && ch.includes(S.me.id), team = false;
   if (!dm && !team) return;
   if (team && Date.now() - (msgSeen[ch] || 0) < 20000) return;
   msgSeen[ch] = Date.now();
