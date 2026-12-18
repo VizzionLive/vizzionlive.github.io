@@ -135,7 +135,7 @@ async function refreshPoints() {
 function setCount(sel, n) { document.querySelectorAll(sel).forEach(b => { b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hide', !n); }); }
 async function refreshUnread() {
   const { data } = await sb.rpc('my_channels');
-  S.channels = data || [];
+  S.channels = (data || []).filter(c => c.channel !== 'global' && !String(c.channel).startsWith('team:'));
   S.unread = S.channels.reduce((a, c) => a + (c.unread || 0), 0);
   setCount('[data-badge="messages"]', S.unread);
 }
@@ -302,7 +302,7 @@ async function openNotifs() {
 const NAV = [
   ['Overview', [['home', 'Home', 'home'], ['livefest', 'LIVE Fest', 'fest'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'Announcements', 'mega']]],
   ['Supporters', [['supporters', 'Supporters', 'heart'], ['gifters', 'Top Gifters', 'crown']]],
-  ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['chat/global', 'Global Chat', 'users'], ['coach', 'Vizzion Coach', 'bolt', 'new']]],
+  ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['coach', 'Vizzion Coach', 'bolt', 'new']]],
   ['Performance', [['performance', 'Performance', 'chart'], ['goals', 'Goals', 'target', 'new'], ['recaps', 'LIVE Recaps', 'live', 'new'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
   ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup'], ['gallery', 'Gift Gallery', 'gift', 'new']]],
   ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
@@ -341,6 +341,7 @@ function openSide(on) { $('side').classList.toggle('open', on); $('scrim').class
 const FAN_OK = ['fan', 'fanchat', 'chat', 'account', 'you'];
 function go(route, fromHash) {
   let [name, ...rest] = route.split('/'); let arg = rest.join('/');
+  if (name === 'chat' && (arg === 'global' || arg.startsWith('team:'))) { name = 'messages'; arg = ''; route = 'messages'; }
   if (isSupporter() && !FAN_OK.includes(name)) { name = 'fan'; arg = ''; route = 'fan'; }
   if (!Vz.pages[name]) { name = isSupporter() ? 'fan' : 'home'; route = name; }
   if (name === 'admin' && !isStaff()) { name = 'home'; route = 'home'; }
