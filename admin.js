@@ -27,9 +27,21 @@ async function pending() {
   A().innerHTML = `<div class="card tight">${(data || []).map(p => `<div class="li" style="grid-template-columns:auto minmax(0,1fr)">${avatar(p.tiktok_handle)}<div>
     <div class="t">@${esc(p.tiktok_handle)} ${p.role === 'manager' ? '<span class="chip blue">Manager' + (p.manager_group ? ' · ' + esc(p.manager_group) : '') + '</span>' : p.in_backstage ? '<span class="chip green">In Backstage</span>' : '<span class="chip red">Not in Backstage</span>'}</div>
     <div class="s">${esc(p.display_name || '')} · ${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}${p.backstage_group ? ' · Group ' + esc(p.backstage_group) : ''}${p.referred_by ? ' · Ref ' + esc(p.referred_by) : ''} · ${ago(p.created_at)}</div>
-    ${p.role !== 'manager' && !p.in_backstage ? '<div class="tiny muted mt">Not in Vizzion\'s Backstage, so they can\'t be a creator. Add them in Backstage first, or approve them as a manager.</div>' : ''}
-    <div class="row mt" style="gap:8px">${p.role === 'manager' ? `<button class="btn ok sm" data-a="approved" data-id="${p.id}">Approve as manager</button>` : p.in_backstage ? `<button class="btn ok sm" data-a="approved" data-id="${p.id}" data-g="${esc(p.backstage_group || '')}">Approve</button>` : `<button class="btn ok sm" data-a="approved" data-r="manager" data-id="${p.id}">Approve as manager</button>`}<button class="btn no sm" data-a="rejected" data-id="${p.id}">Reject</button></div></div></div>`).join('') || '<div class="empty">No one waiting for approval.</div>'}</div>`;
+    ${p.role !== 'manager' && !p.in_backstage ? '<div class="tiny muted mt">Not found in Backstage. Choose whether they join as a creator or a manager.</div>' : ''}
+    <div class="row mt" style="gap:8px">${p.role === 'manager' ? `<button class="btn ok sm" data-a="approved" data-id="${p.id}">Approve as manager</button>` : p.in_backstage ? `<button class="btn ok sm" data-a="approved" data-id="${p.id}" data-g="${esc(p.backstage_group || '')}">Approve</button>` : `<button class="btn ok sm" data-cr="${p.id}" data-h="${esc(p.tiktok_handle)}">Approve as creator</button><button class="btn ok sm" data-a="approved" data-r="manager" data-id="${p.id}">Approve as manager</button>`}<button class="btn no sm" data-a="rejected" data-id="${p.id}">Reject</button></div></div></div>`).join('') || '<div class="empty">No one waiting for approval.</div>'}</div>`;
   A().querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { b.disabled = true; const { error } = await sb.rpc('set_member', { p_id: b.dataset.id, p_status: b.dataset.a, p_role: b.dataset.a === 'approved' ? (b.dataset.r || null) : null, p_group: b.dataset.g || null }); error ? err(error) : toast(b.dataset.a === 'approved' ? 'Approved' : 'Rejected'); P.admin(); });
+  A().querySelectorAll('[data-cr]').forEach(b => b.onclick = async () => {
+    const [{ data: rg }, { data: sp }] = await Promise.all([sb.from('roster').select('group_name').not('group_name', 'is', null).limit(3000), sb.rpc('staff_profiles')]);
+    const groups = [...new Set([...(rg || []).map(r => r.group_name), ...(sp || []).filter(x => (x.role === 'manager' || x.role === 'admin') && x.status === 'approved' && x.manager_group).map(x => x.manager_group)])].filter(Boolean).sort((a, z) => a.localeCompare(z));
+    sheet(`<h3>Approve @${esc(b.dataset.h)} as a creator</h3><p class="lbl mt">They weren't found in Backstage, so they'll be added to the creator list in the group you pick. Their diamonds show up once Backstage has them under this username.</p><label class="fld mt"><span>Group</span><select id="crG">${groups.map(g => `<option ${g === 'Zachary Jaloudi' ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label><button class="btn ok block" id="crGo" type="button">Approve as creator</button>`, (el, close) => el.querySelector('#crGo').onclick = async () => {
+      const g = el.querySelector('#crG').value, btn = el.querySelector('#crGo'); btn.disabled = true;
+      const r1 = await sb.rpc('roster_add', { p_handles: [b.dataset.h], p_group: g, p_new: true });
+      if (r1.error) { btn.disabled = false; return err(r1.error); }
+      const { error } = await sb.rpc('set_member', { p_id: b.dataset.cr, p_status: 'approved', p_role: 'creator', p_group: g });
+      if (error) { btn.disabled = false; return err(error); }
+      close(); toast('Approved as a creator in ' + g); P.admin();
+    });
+  });
 }
 
 async function members() {
