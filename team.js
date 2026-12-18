@@ -56,7 +56,7 @@ P.team = async () => {
     <div class="hero">
       <div class="row between"><span class="cap" style="color:#B3C5EE">${isAdmin() ? 'All Vizzion creators' : 'Your team'} · ${monthName(monthKey(0))}</span>${tDelta != null ? `<span class="delta ${tDelta >= 0 ? 'up' : 'down'}">${tDelta >= 0 ? '▲' : '▼'} ${Math.abs(tDelta)}% vs pace</span>` : ''}</div>
       <div class="big" style="margin:8px 0 6px">${fmt(tot.d)}</div>
-      <div class="lbl">team diamonds this month · ≈ ${usd(tot.d)}</div>
+      <div class="lbl">team diamonds this month${isAdmin() ? ' · ≈ ' + usd(tot.d) : ''}</div>
       <div class="row wrap mt" style="gap:6px"><span class="chip blue">${rows.length} creators</span><span class="chip">${tot.app} on the app</span><span class="chip green">${I.live} ${tot.live} LIVE now</span><span class="chip">${hh(tot.m)} LIVE</span></div>
     </div>
     <div class="menu mb">
@@ -144,7 +144,7 @@ P.creator = async (handle) => {
     <div class="hero">
       <div class="row between"><span class="cap" style="color:#B3C5EE">Diamonds · ${monthName(cm)}</span>${delta != null ? `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs pace</span>` : ''}</div>
       <div class="big" style="margin:8px 0 10px">${fmt(c.diamonds)}</div>
-      <div class="row wrap" style="gap:6px"><span class="chip blue">On pace for ${short(pace)}</span><span class="chip">Last month ${short(L.diamonds)}</span><span class="chip">≈ ${usd(c.diamonds)}</span></div>
+      <div class="row wrap" style="gap:6px"><span class="chip blue">On pace for ${short(pace)}</span><span class="chip">Last month ${short(L.diamonds)}</span>${isAdmin() ? `<span class="chip">≈ ${usd(c.diamonds)}</span>` : ''}</div>
       <div class="bars">${days.map(d => `<i class="${d === today() ? 'now' : byDay[d] ? 'has' : ''}" style="height:${Math.max(4, Math.round((byDay[d] || 0) / max * 100))}%"></i>`).join('')}</div>
       <div class="axis"><span>${monthName(cm, 'short')} 1</span><span>Today · ${monthName(cm, 'short')} ${n}</span><span>${monthName(cm, 'short')} ${din}</span></div>
     </div>
