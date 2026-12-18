@@ -186,14 +186,14 @@ P.hq = async () => {
     <div class="hero hq">
       <div class="row between"><span class="cap" style="color:#B3C5EE">${Vz.greet()}, ${esc(name)} · ${isAdmin() ? 'All of Vizzion' : esc(S.me.manager_group || 'Your team')}</span>${delta != null ? `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs pace</span>` : ''}</div>
       <div class="big" style="margin:8px 0 6px">${fmt(month)}</div>
-      <div class="lbl">team diamonds in ${monthName(cm)} · on pace for ${short(pace)} · ≈ ${Vz.usd(month)}</div>
+      <div class="lbl">team diamonds in ${monthName(cm)} · on pace for ${short(pace)}${isAdmin() ? ' · ≈ ' + Vz.usd(month) : ''}</div>
       <div class="row wrap mt" style="gap:6px"><span class="chip blue">${T.length} creators</span><span class="chip ${live.length ? 'live' : ''}">${I.live} ${live.length} LIVE now</span><span class="chip">${active7} active this week</span><span class="chip">${onApp} on the app</span></div>
     </div>
     <div class="qa">
       <button data-go6="scout">${ico('target', 'o')}<b>Scout</b><span>Find creators</span></button>
       <button data-go6="pipeline">${ico('link', 'p')}<b>Pipeline</b><span>${myPros.filter(p => !['joined', 'passed'].includes(p.stage)).length} in progress</span></button>
       <button data-go6="team">${ico('users', 'b')}<b>Creators</b><span>All ${T.length}</span></button>
-      <button id="hqMsg">${ico(isAdmin() ? 'mega' : 'chat', 'g')}<b>${isAdmin() ? 'Announce' : 'Team chat'}</b><span>${isAdmin() ? 'Everyone' : 'All your creators'}</span></button>
+      <button id="hqMsg">${ico(isAdmin() ? 'mega' : 'chat', 'g')}<b>${isAdmin() ? 'Announce' : 'Messages'}</b><span>${isAdmin() ? 'Everyone' : 'Your DMs'}</span></button>
     </div>
     <div class="g2 mb">
       <div class="tile">${ico('dia', 'b')}<div class="lbl">Today</div><div class="v">${short(todayD)}</div><div class="sub dim">since ${Vz.dayReset()} ET</div></div>
@@ -230,7 +230,7 @@ P.hq = async () => {
   v.querySelectorAll('[data-go6]').forEach(b => b.onclick = e => { e.preventDefault(); go(b.dataset.go6); });
   v.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => go('chat/' + Vz.dmChannel(b.dataset.dm)));
   $('hqLink').onclick = () => { copyText(inviteLink()); toast('Invite link copied. Creators who sign up with it land on your team.'); };
-  $('hqMsg').onclick = () => go(isAdmin() ? 'announcements' : 'chat/team:' + S.me.id);
+  $('hqMsg').onclick = () => go(isAdmin() ? 'announcements' : 'messages');
 };
 
 /* =====================================================================
