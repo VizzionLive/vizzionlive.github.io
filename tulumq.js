@@ -52,18 +52,25 @@
       people()]);
     const by = {};
     for (const r of sm || []) { const h = String(r.handle || '').toLowerCase(); (by[h] = by[h] || {})[r.month] = r.diamonds || 0; }
-    const leaders = {};
-    for (const m of MONTHS) {
-      const rows = Object.entries(by).map(([h, d]) => [h, d[m] || 0]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
-      leaders[m] = rows[0] ? { h: rows[0][0], d: rows[0][1], state: mState(m) } : { state: mState(m) };
-    }
     const tour = {};
     for (const t of ts || []) { const m = String(t.starts_on).slice(0, 7); if (!tour[m]) tour[m] = t; }
     const champ = t => t && t.champion_id && ppl[t.champion_id] ? String(ppl[t.champion_id].tiktok_handle).toLowerCase() : null;
-    const diaWay = d => { const v = MONTHS.map(m => d[m] || 0); if (v.some(x => x >= M5)) return '5M in one month'; if (v.filter(x => x >= M3).length >= 2) return '3M in two months'; if (v.every(x => x >= M2)) return '2M in all three months'; return null; };
+    const diaUpTo = (d, upTo) => { const ms = MONTHS.filter(x => x <= upTo), v = ms.map(m => d[m] || 0); if (v.some(x => x >= M5)) return '5M in one month'; if (v.filter(x => x >= M3).length >= 2) return '3M in two months'; if (ms.length === 3 && v.every(x => x >= M2)) return '2M in all three months'; return null; };
+    const diaWay = d => diaUpTo(d, MONTHS[2]);
+    /* monthly spot: the highest creator on that month's board who hasn't already qualified another way */
+    const leaders = {}, lbWin = {};
+    for (const m of MONTHS) {
+      const rows = Object.entries(by).map(([h, d]) => [h, d[m] || 0]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+      const taken = new Set(Object.entries(lbWin).filter(([mm]) => mm < m).map(([, h]) => h));
+      for (const tm of TMONTHS) if (tm <= m) { const h = champ(tour[tm]); if (h) taken.add(h); }
+      for (const [h, d] of Object.entries(by)) if (diaUpTo(d, m)) taken.add(h);
+      const i = rows.findIndex(r => !taken.has(r[0])), pick = i >= 0 ? rows[i] : null;
+      leaders[m] = { state: mState(m), rows, taken, h: pick ? pick[0] : null, d: pick ? pick[1] : 0, rank: i + 1 };
+      if (leaders[m].state === 'final' && pick) lbWin[m] = pick[0];
+    }
     const q = {};
     const add = (h, why) => { if (!h) return; (q[h] = q[h] || []).push(why); };
-    for (const m of MONTHS) if (leaders[m].state === 'final' && leaders[m].h) add(leaders[m].h, '#1 in ' + MNAME[m]);
+    for (const m of MONTHS) if (lbWin[m]) add(lbWin[m], MNAME[m] + ' leaderboard spot');
     for (const m of TMONTHS) { const h = champ(tour[m]); if (h) add(h, 'Won the ' + MNAME[m] + ' tournament'); }
     for (const [h, d] of Object.entries(by)) { const w = diaWay(d); if (w) add(h, w); }
     return { by, leaders, tour, champ, q, diaWay };
@@ -75,14 +82,14 @@
     const d = D.by[h] || {}, v = MONTHS.map(m => d[m] || 0), done = D.q[h];
     const best = Math.max(...v), n3 = v.filter(x => x >= M3).length, n2 = v.filter(x => x >= M2).length;
     const lead = MONTHS.find(m => D.leaders[m].state === 'live');
-    let rank = null;
-    if (lead) { const rows = Object.entries(D.by).map(([x, dd]) => [x, dd[lead] || 0]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]); const i = rows.findIndex(r => r[0] === h); rank = i >= 0 ? i + 1 : null; }
+    let rank = null, inLine = null;
+    if (lead) { const L = D.leaders[lead], i = L.rows.findIndex(r => r[0] === h); rank = i >= 0 ? i + 1 : null; inLine = i >= 0 && !L.taken.has(h) ? L.rows.slice(0, i + 1).filter(r => !L.taken.has(r[0])).length : null; }
     return `<div class="card"><div class="chead"><div><h3>Your road</h3><div class="lbl">${done ? "You're going to Tulum: " + esc(done.join(', ')) : 'Hit any one of these to qualify'}</div></div>${done ? `<span class="tq-pill ok">${I.check} Qualified</span>` : ico('target', 'o')}</div>
       <div class="tq-months">${MONTHS.map((m, i) => `<div><small>${MNAME[m].slice(0, 3)}</small><b>${D.leaders[m].state === 'soon' ? '–' : short(v[i])}</b></div>`).join('')}</div>
       <div class="tq-row" style="display:block"><div class="row between"><span class="t" style="font-size:14px">5M in one month</span><span class="lbl">${short(best)} / 5M</span></div>${bar(best, M5)}</div>
       <div class="tq-row" style="display:block"><div class="row between"><span class="t" style="font-size:14px">3M in two of the three months</span><span class="lbl">${n3} of 2 months</span></div>${bar(n3, 2)}</div>
       <div class="tq-row" style="display:block"><div class="row between"><span class="t" style="font-size:14px">2M in all three months</span><span class="lbl">${n2} of 3 months</span></div>${bar(n2, 3)}</div>
-      ${lead ? `<div class="tq-row"><div><div class="t" style="font-size:14px">#1 on the ${MNAME[lead]} leaderboard</div><div class="s">${rank ? (rank === 1 ? "You're #1 right now" : "You're #" + rank + ' right now') : 'Go LIVE to get on the board'}</div></div><span class="tq-pill ${rank === 1 ? 'ok' : ''}">${rank ? '#' + rank : '–'}</span></div>` : ''}
+      ${lead && !done ? `<div class="tq-row"><div><div class="t" style="font-size:14px">${MNAME[lead]} leaderboard spot</div><div class="s">${rank ? "You're #" + rank + ' on the board' + (inLine === 1 ? ', first in line for the spot' : inLine ? ' · #' + inLine + ' in line for the spot' : '') : 'Go LIVE to get on the board'}</div></div><span class="tq-pill ${inLine === 1 ? 'ok' : ''}">${rank ? '#' + rank : '–'}</span></div>` : ''}
     </div>`;
   }
 
@@ -95,12 +102,12 @@
     const creator = S.me && (S.me.role === 'creator' || S.preview);
     const qList = Object.entries(D.q);
     const closed = Date.now() >= CLOSE;
-    const lbRow = m => { const L = D.leaders[m]; const pill = L.state === 'final' ? (L.h ? `<span class="tq-pill ok">${I.check} @${esc(L.h)}</span>` : '<span class="tq-pill">No winner</span>') : L.state === 'live' ? `<span class="tq-pill live">${L.h ? '@' + esc(L.h) + ' leads' : 'Open'}</span>` : '<span class="tq-pill">Starts ' + MNAME[m].slice(0, 3) + ' 1</span>';
-      return `<div class="tq-row"><div><div class="t">${MNAME[m]}</div><div class="s">${L.state === 'final' ? 'Final' : L.state === 'live' ? (L.h ? short(L.d) + ' diamonds so far' : 'Nobody on the board yet') : 'Whoever finishes #1 qualifies'}</div></div>${pill}</div>`; };
-    const tRow = m => { const t = D.tour[m], h = D.champ(t);
-      const sub = t ? (h ? 'Winner' : (t.signup_closes ? new Date(t.signup_closes).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(':00', '') + ' ET' : esc(t.name))) : 'Date coming soon';
-      const pill = h ? `<span class="tq-pill ok">${I.check} @${esc(h)}</span>` : t ? `<button class="btn xs" data-t="${t.id}" type="button">${t.status === 'open' ? 'Sign up' : 'Open'}</button>` : '<span class="tq-pill">Soon</span>';
-      const set = isAdmin() && t && !h ? `<button class="btn xs" data-win="${t.id}" type="button" style="margin-left:6px">Set winner</button>` : '';
+    const lbRow = m => { const L = D.leaders[m]; const pill = L.state === 'final' ? (L.h ? `<span class="tq-pill ok">${I.check} @${esc(L.h)}</span>` : '<span class="tq-pill">No winner</span>') : L.state === 'live' ? `<span class="tq-pill live">${L.h ? '@' + esc(L.h) + ' in line' : 'Open'}</span>` : '<span class="tq-pill">Starts ' + MNAME[m].slice(0, 3) + ' 1</span>';
+      return `<div class="tq-row"><div><div class="t">${MNAME[m]}</div><div class="s">${L.state === 'final' ? (L.rank > 1 ? 'Final · #' + L.rank + ' on the board, everyone above already qualified' : 'Final') : L.state === 'live' ? (L.h ? short(L.d) + ' diamonds so far' + (L.rank > 1 ? ' · #' + L.rank + ' on the board' : '') : 'Nobody in line yet') : 'Top creator not yet qualified gets it'}</div></div>${pill}</div>`; };
+    const tRow = m => { const t = D.tour[m], h = D.champ(t), none = !!(t && !h && t.status === 'closed');
+      const sub = none ? 'Another agency won' : t ? (h ? 'Winner' : (t.signup_closes ? new Date(t.signup_closes).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(':00', '') + ' ET' : esc(t.name))) : 'Date coming soon';
+      const pill = h ? `<span class="tq-pill ok">${I.check} @${esc(h)}</span>` : none ? '<span class="tq-pill">No spot</span>' : t ? `<button class="btn xs" data-t="${t.id}" type="button">${t.status === 'open' ? 'Sign up' : 'Open'}</button>` : '<span class="tq-pill">Soon</span>';
+      const set = isAdmin() && t && !h && !none ? `<button class="btn xs" data-win="${t.id}" type="button" style="margin-left:6px">Set winner</button>` : '';
       return `<div class="tq-row"><div><div class="t">${MNAME[m]} tournament</div><div class="s">${sub}</div></div><div class="row" style="gap:0">${pill}${set}</div></div>`; };
     const close = Object.entries(D.by).map(([h, d]) => { const v = MONTHS.map(m => d[m] || 0); const p = Math.max(Math.max(...v) / M5, v.filter(x => x >= M3).length / 2 + Math.max(0, ...v.filter(x => x < M3)) / M3 / 2, v.reduce((a, x) => a + Math.min(1, x / M2), 0) / 3); return [h, p, Math.max(...v)]; }).filter(x => !D.q[x[0]] && x[2] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
     $('view').innerHTML = `<div class="fade">
@@ -108,8 +115,8 @@
         <div class="tq-stats"><span>${qList.length} qualified</span><span>3 leaderboard spots</span><span>4 tournament spots</span><span>Diamond goals: no limit</span></div></div>
       ${creator && me ? myCard(D, me) : ''}
       ${qList.length ? `<div class="card"><h3>Going to Tulum · ${qList.length}</h3><div class="tq-who">${qList.map(([h, w]) => `<span>@${esc(h)} <em>· ${esc(w[0])}</em></span>`).join('')}</div></div>` : ''}
-      <div class="card"><div class="chead"><div><h3>Win a tournament</h3><div class="lbl">One Road to Tulum tournament a month. Win it and you're in.</div></div>${ico('cup', 'g')}</div>${TMONTHS.map(tRow).join('')}</div>
-      <div class="card"><div class="chead"><div><h3>Finish #1 for the month</h3><div class="lbl">Top the monthly diamond leaderboard in January, February or March.</div></div>${ico('crown', 'g')}</div>${MONTHS.map(lbRow).join('')}</div>
+      <div class="card"><div class="chead"><div><h3>Win a tournament</h3><div class="lbl">One Road to Tulum tournament a month. Win it and you're in. If another agency wins, nobody gets that spot.</div></div>${ico('cup', 'g')}</div>${TMONTHS.map(tRow).join('')}</div>
+      <div class="card"><div class="chead"><div><h3>Finish #1 for the month</h3><div class="lbl">Top the monthly diamond leaderboard in January, February or March. If #1 already qualified, the spot goes to the next creator on the board.</div></div>${ico('crown', 'g')}</div>${MONTHS.map(lbRow).join('')}</div>
       <div class="card"><div class="chead"><div><h3>Hit a diamond goal</h3><div class="lbl">January to March. Anyone who hits one is in, no limit.</div></div>${ico('star', 'b')}</div>
         <div class="tq-row"><div><div class="t">5M in one month</div><div class="s">Instant. Any of the three months.</div></div><span class="tq-pill">5M</span></div>
         <div class="tq-row"><div><div class="t">3M in two of the three months</div><div class="s">Any two months.</div></div><span class="tq-pill">3M × 2</span></div>
@@ -125,10 +132,11 @@
   async function setWinner(id) {
     const [{ data: t }, { data: board }] = await Promise.all([sb.from('tournaments').select('id,name').eq('id', id).maybeSingle(), sb.rpc('tournament_board', { p_id: id })]);
     const list = (board || []).map(r => r.handle).filter(Boolean);
-    sheet(`<h3>Who won ${esc(t ? t.name : 'this tournament')}?</h3><p class="lbl mt">Pick the Vizzion creator who won. They qualify for Tulum, and the tournament closes.</p>
+    sheet(`<h3>Who won ${esc(t ? t.name : 'this tournament')}?</h3><p class="lbl mt">Pick the Vizzion creator who won. They qualify for Tulum, and the tournament closes. If someone from another agency won, nobody gets this spot.</p>
       ${list.length ? `<label class="fld mt"><span>Signed up</span><select id="twS"><option value="">Pick someone</option>${list.map(h => `<option>${esc(h)}</option>`).join('')}</select></label>` : ''}
       <label class="fld mt"><span>Or type their TikTok username</span><input id="twH" placeholder="@username" autocapitalize="off" autocorrect="off"></label>
-      <div class="err" id="twE"></div><button class="btn gold block" id="twGo" type="button">${I.trophy} Set winner</button>`, (el, close) => {
+      <div class="err" id="twE"></div><button class="btn gold block" id="twGo" type="button">${I.trophy} Set winner</button><button class="btn block mt" id="twNo" type="button">Another agency won (no spot)</button>`, (el, close) => {
+      el.querySelector('#twNo').onclick = async () => { const { error } = await sb.from('tournaments').update({ champion_id: null, status: 'closed' }).eq('id', id); if (error) return err(error); close(); toast('Closed. Nobody gets this spot'); ui.tulum && ui.tulum.reset && ui.tulum.reset(); P.tulum(); };
       el.querySelector('#twGo').onclick = async () => {
         const h = (el.querySelector('#twH').value || (el.querySelector('#twS') || {}).value || '').trim().replace(/^@+/, '').toLowerCase();
         if (!h) return el.querySelector('#twE').textContent = 'Pick or type a username.';
