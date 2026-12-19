@@ -304,7 +304,7 @@ const NAV = [
   ['Supporters', [['supporters', 'Supporters', 'heart'], ['gifters', 'Top Gifters', 'crown']]],
   ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['coach', 'Vizzion Coach', 'bolt', 'new']]],
   ['Performance', [['performance', 'Performance', 'chart'], ['goals', 'Goals', 'target', 'new'], ['recaps', 'LIVE Recaps', 'live', 'new'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
-  ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup'], ['gallery', 'Gift Gallery', 'gift', 'new']]],
+  ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup'], ['tulum', 'Road to Tulum', 'target', 'new'], ['gallery', 'Gift Gallery', 'gift', 'new']]],
   ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
   ['Help', [['learn', 'Training', 'book', 'new'], ['room', 'Training room', 'users', 'new'], ['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
 ];
