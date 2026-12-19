@@ -142,7 +142,7 @@
   }
 
   /* links into the tracker */
-  const link = () => `<button class="tq-link" id="tqGo" type="button">All the ways to qualify for Tulum ›</button>`;
+  const link = () => (css(), `<button class="tq-link" id="tqGo" type="button">All the ways to qualify for Tulum ›</button>`);
   const wireLink = () => { const b = $('tqGo'); if (b) b.onclick = e => { e.stopPropagation(); go('tulum'); }; };
 
   async function homeCard() {
