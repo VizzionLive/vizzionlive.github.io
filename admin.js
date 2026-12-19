@@ -6,7 +6,7 @@ let tab = null;
 P.admin = async (arg) => {
   if (arg) tab = arg;
   const admin = isAdmin();
-  const tabs = admin ? [['pending','Approvals'],['members','Members'],['managers','Managers'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['trip','Trip'],['badges','Badges'],['roster','Backstage']]
+  const tabs = admin ? [['pending','Approvals'],['members','Members'],['managers','Managers'],['proofs','Proofs'],['rewards','Rewards'],['history','Gift history'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments'],['fest','LIVE Fest'],['trip','Trip'],['badges','Badges'],['roster','Backstage']]
                      : [['members','My creators'],['proofs','Proofs'],['rewards','Rewards'],['support','Support'],['tasks','Tasks'],['tourn','Tournaments']];
   if (!tab || !tabs.find(t => t[0] === tab)) tab = tabs[0][0];
   const [pend, proofs, reds, sup] = await Promise.all([
