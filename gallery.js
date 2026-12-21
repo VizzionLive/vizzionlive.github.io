@@ -7,6 +7,10 @@
   const left = to => { const ms = new Date(to) - Date.now(); if (ms <= 0) return 'now'; const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm'; };
   const sameDay = we => ET(we, { year: 'numeric', month: 'numeric', day: 'numeric' }) === ET(Date.now(), { year: 'numeric', month: 'numeric', day: 'numeric' });
   const when = we => (sameDay(we) ? 'Tonight' : ET(we, { weekday: 'short', month: 'short', day: 'numeric' })) + ' · 11:30 PM ET';
+  // League race: the gallery has to be filled by Wednesday 11:59 PM ET (the database enforces it too)
+  const raceDl = we => new Date(new Date(we).getTime() - 4 * 864e5 + 29 * 6e4 + 59e3);
+  const raceDlTxt = we => ET(raceDl(we), { weekday: 'long', month: 'short', day: 'numeric' }) + ' · 11:59 PM ET';
+  const raceClosed = we => Date.now() > raceDl(we).getTime();
   const tm = d => ET(d, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   const dayLbl = we => new Date(we) - Date.now() > 6 * 864e5 ? ET(we, { weekday: 'short', month: 'short', day: 'numeric' }) : ET(we, { weekday: 'long' });
   let B = null;
@@ -51,10 +55,10 @@
       ${isAdmin() && ((b.last_signups || []).length || lw) ? `<div class="gr-admin mt"><div class="lbl">Owner tools</div><button class="btn sm block mt" id="grPick" type="button">${lw ? 'Change' : 'Pick'} the winner for ${ET(SL, { weekday: 'short', month: 'short', day: 'numeric' })}</button></div>` : ''}
     </div>`;
     const races = `<div class="card">
-      <div class="chead"><div class="row" style="gap:12px">${ico('trophy', 'g', true)}<div><h3>League gallery race</h3><div class="lbl">First to light every gift in their league's gallery this week wins</div></div></div></div>
+      <div class="chead"><div class="row" style="gap:12px">${ico('trophy', 'g', true)}<div><h3>League gallery race</h3><div class="lbl">First to light every gift in their league's gallery by Wednesday night wins</div></div></div></div>
       <div class="gr-races">${['A', 'B', 'C'].map(l => raceBlock(l, b)).join('')}</div>
-      <p class="tiny dim mt">Lit every gift? Tap the button and add a screenshot of your full gallery. The first approved claim in each league wins. Ends ${when(b.week_end)}.</p>
-      ${isCreator ? (b.my_claim ? `<div class="gr-in mt ${b.my_claim.status}">${I.check}<span>${b.my_claim.status === 'approved' ? 'You won the ' + b.my_claim.league + ' League race' : b.my_claim.status === 'rejected' ? 'Your claim wasn\u2019t approved' : 'Claim sent for ' + b.my_claim.league + ' League. Waiting for review'}</span></div>` : '') + (!b.my_claim || b.my_claim.status === 'rejected' ? '<button class="btn primary block mt" id="grClaim" type="button">I filled my gallery</button>' : '') : ''}
+      <p class="tiny dim mt">Lit every gift? Tap the button and add a screenshot of your full gallery. The first approved claim in each league wins. Your gallery has to be full by ${raceDlTxt(b.week_end)} to count${raceClosed(b.week_end) ? ' (closed for this week, the next race starts after the Sunday reset)' : ''}.</p>
+      ${isCreator ? (b.my_claim ? `<div class="gr-in mt ${b.my_claim.status}">${I.check}<span>${b.my_claim.status === 'approved' ? 'You won the ' + b.my_claim.league + ' League race' : b.my_claim.status === 'rejected' ? 'Your claim wasn\u2019t approved' : 'Claim sent for ' + b.my_claim.league + ' League. Waiting for review'}</span></div>` : '') + (!b.my_claim || b.my_claim.status === 'rejected' ? (raceClosed(b.week_end) ? '<div class="lbl mt">Claims closed Wednesday night. The next race starts after the Sunday reset.</div>' : '<button class="btn primary block mt" id="grClaim" type="button">I filled my gallery</button>') : '') : ''}
     </div>`;
     const hist = (b.history || []).length ? `<div class="card"><h3 class="mb">Past winners</h3>${b.history.map(h => `<div class="gr-hrow"><span class="lbl">${ET(h.week_end, { month: 'short', day: 'numeric' })}</span><span>${h.kind === 'reset' ? 'Reset Series' : h.kind + ' League'}</span><b>@${esc(h.handle)}</b><span class="lbl">${esc(h.prize || '')}</span></div>`).join('')}</div>` : '';
     $('view').innerHTML = `<div class="fade">${reset}${races}${hist}</div>`;
