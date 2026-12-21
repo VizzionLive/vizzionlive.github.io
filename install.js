@@ -130,14 +130,15 @@
 
 /* auto-update: when a newer version of the app is published, load it */
 (function () {
-  const vOf = s => +((String(s).match(/core\.js\?v=(\d+)/) || [])[1] || 0);
-  const cur = vOf([...document.scripts].map(s => s.src).join(' '));
+  // any script's version changing counts as a new version, not just core.js
+  const sig = s => (String(s).match(/[a-z0-9]+\.js\?v=\d+/g) || []).sort().join(',');
+  const cur = sig([...document.scripts].map(s => s.src).join(' '));
   let shown = false;
   async function check(reloadNow) {
     try {
       const t = await (await fetch('index.html?x=' + Date.now(), { cache: 'no-store' })).text();
-      const v = vOf(t);
-      if (!cur || !v || v <= cur) return;
+      const v = sig(t);
+      if (!cur || !v || v === cur) return;
       if (reloadNow) { location.reload(); return; }
       if (shown) return; shown = true;
       const b = document.createElement('button');
