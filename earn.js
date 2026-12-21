@@ -158,7 +158,9 @@ P.tasks = async () => {
   const grab = open.reduce((a, x) => a + x.points, 0), earned = (led || []).reduce((a, x) => a + x.amount, 0);
   const rank = (month || []).findIndex(r => r.handle === (S.preview || S.me.tiktok_handle)) + 1, total = (month || []).length;
   const left = daysIn(cm) - dayOfMonth() + 1;
-  const joined = new Date(S.me.created_at), dSince = Math.floor((Date.now() - joined) / 86400000);
+  // Rising Star counts from the day they joined Vizzion in Backstage, not from when they made their app account
+  const bj = S.preview ? null : (await sb.rpc('my_backstage_joined')).data;
+  const joined = bj ? new Date(bj) : null, dSince = joined ? Math.floor((Date.now() - joined) / 86400000) : 99;
   let rising = '';
   if (dSince < 14 && S.me.role === 'creator' && !S.preview) {
     const start = Vz.dayStr(joined), win = s.daily.filter(d => d.day >= start);
