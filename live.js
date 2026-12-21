@@ -354,7 +354,7 @@ wrap('home', async (_, r) => {
 /* ---------- Leaderboard: diamonds or LIVE hours, with podium and rank moves ---------- */
 let lbMode = 'month', lbMetric = 'd', lbTier = 'All', lbAll = false;
 /* ---------- Owners only: Backstage day, 7 PM to 7 PM ET ---------- */
-const isCoOwner = () => !S.preview && !!(S.me && (Vz.ui.coOwners || {})[S.me.id]);
+const isCoOwner = () => !!(S.me && (Vz.ui.coOwners || {})[S.me.id]);
 const segModes = () => isCoOwner() ? [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last mo.'], ['b7', '7–7 PM']] : [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']];
 let obDay = null;
 async function ownerBoard() {
