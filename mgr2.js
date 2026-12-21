@@ -214,7 +214,7 @@ P.flags = async () => {
 /* ================= Creator coins (admin) ================= */
 /* How a creator got (and spent) their coins */
 const coinKind = r => /^Badge:/.test(r) ? 'Badges' : /^Redeemed:/.test(r) ? 'Redeemed' : /^Reached .* League/.test(r) ? 'Reaching a league' : /gallery/i.test(r) ? 'Gift gallery' : /^Task:/.test(r) ? 'Tasks' : /^Rising Star/.test(r) ? 'Rising Star' : r;
-const coinNote = { 'Rising Star': '100K diamonds + 40 LIVE hours in their first 14 days on the app' };
+const coinNote = { 'Rising Star': '100K diamonds + 40 LIVE hours in their first 14 days with Vizzion (from their Backstage join date)' };
 async function coinHistory(id, h) {
   if (!id) return go('creator/' + h);
   const [{ data: led, error: e1 }, { data: reds }] = await Promise.all([
