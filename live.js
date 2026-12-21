@@ -353,8 +353,44 @@ wrap('home', async (_, r) => {
 
 /* ---------- Leaderboard: diamonds or LIVE hours, with podium and rank moves ---------- */
 let lbMode = 'month', lbMetric = 'd', lbTier = 'All', lbAll = false;
+/* ---------- Owners only: Backstage day, 7 PM to 7 PM ET ---------- */
+const isCoOwner = () => !S.preview && !!(S.me && (Vz.ui.coOwners || {})[S.me.id]);
+const segModes = () => [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month'], ...(isCoOwner() ? [['b7', '7–7 PM']] : [])];
+let obDay = null;
+async function ownerBoard() {
+  if (!isCoOwner()) { lbMode = 'today'; return P.board(); }
+  clearInterval(lbTick);
+  const v = $('view');
+  const seg = `<div class="seg full mb">${segModes().map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  v.innerHTML = `<div class="fade">${seg}<div class="empty">Loading…</div></div>`;
+  const wire = () => {
+    v.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { lbMode = x.dataset.m; P.board(); });
+    v.querySelectorAll('[data-od]').forEach(x => x.onclick = () => { obDay = x.dataset.od === 'today' ? null : x.dataset.od; ownerBoard(); });
+    v.querySelectorAll('[data-h]').forEach(x => x.onclick = () => go('profile/' + x.dataset.h));
+  };
+  const { data: b, error } = await sb.rpc('owner_daily_board', { p_day: obDay });
+  if (!String(S.route || '').startsWith('board') || lbMode !== 'b7') return;
+  if (error) { v.innerHTML = `<div class="fade">${seg}<div class="card">${empty('help', 'Could not load', esc(error.message))}</div></div>`; return wire(); }
+  const rows = b.rows || [], total = rows.reduce((t, r) => t + Number(r.diamonds || 0), 0), G = b.groups || {};
+  const add = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const lab = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const isToday = b.day === b.today;
+  const src = { backstage: 'Final numbers from Backstage.', live: 'Live, updates every 2 min. Final numbers come from Backstage a day or so later.', snapshot: 'From the 7 PM snapshots. Final numbers come from Backstage a day or so later.', estimate: 'Estimate from LIVE tracking (streams count on the day they started) until Backstage has the final numbers.' }[b.source] || '';
+  v.innerHTML = `<div class="fade">${seg}
+    <div class="card">
+      <div class="row between" style="gap:10px"><div><div class="lbl">Backstage day · only you two can see this</div><div style="font:700 17px var(--hd)">${lab(add(b.day, -1))} 7 PM → ${lab(b.day)} 7 PM ET</div></div>
+        <span class="chip ${b.source === 'backstage' ? 'green' : 'gold'}">${b.source === 'backstage' ? 'Final' : isToday ? 'Live' : 'Estimate'}</span></div>
+      <div class="row between mt" style="gap:8px"><button class="btn sm" data-od="${add(b.day, -1)}">‹ ${lab(add(b.day, -1))}</button>${isToday ? '' : `<button class="btn sm" data-od="today">Today</button><button class="btn sm" data-od="${add(b.day, 1)}">${lab(add(b.day, 1))} ›</button>`}</div>
+      <div class="row between mt"><div><div class="lbl">Total diamonds</div><div style="font:800 24px var(--hd)">${fmt(total)}</div></div><div style="text-align:right"><div class="lbl">Creators</div><div style="font:800 24px var(--hd)">${rows.length}</div></div></div>
+      <p class="tiny dim mt">${esc(src)}</p>
+    </div>
+    <div class="card tight">${rows.map((r, i) => `<div class="li click" data-h="${esc(r.handle)}"><div class="row" style="gap:10px"><div class="rk">${i + 1}</div>${ui.liveAv(r.handle, 36)}</div><div><div class="t">@${esc(r.handle)}</div><div class="s">${esc(G[r.handle] || '')}${r.minutes ? (G[r.handle] ? ' · ' : '') + hrs(r.minutes) + ' LIVE' : ''}</div></div><div style="text-align:right"><div class="num lbv">${I.dia}${fmt(r.diamonds)}</div></div></div>`).join('') || empty('dia', 'No diamonds yet', '')}</div>
+  </div>`;
+  wire();
+}
 P.board = async (arg) => {
   if (arg === 'hours') lbMetric = 'h'; else if (arg === 'diamonds') lbMetric = 'd';
+  if (lbMode === 'b7') return ownerBoard();
   const { monthKey, today, tierOf, tierTag } = Vz;
   const td = today(), ymd = d => Vz.dayStr(d);
   const yday = ymd(new Date(new Date(td + 'T12:00:00').getTime() - 86400000));
@@ -405,7 +441,7 @@ P.board = async (arg) => {
       <div class="h">@${esc(r.handle)}</div><div style="margin-top:4px">${tierTag(r.tier, true)}</div><div class="n">${icon}${bigVal(r)}</div>${mv(r)}${r.handle === meH ? '' : fbtn(r.handle, 'sm')}<div class="ped"><b>${place}</b></div></div>`;
   $('view').innerHTML = `<div class="fade">
     <div class="bigseg ${H ? 'hours' : ''}">${[['d', 'Diamonds', 'dia'], ['h', 'LIVE hours', 'clock']].map(([k, l, ic]) => `<button data-k="${k}" class="${k === lbMetric ? 'on' : ''}">${I[ic]}${l}</button>`).join('')}</div>
-    <div class="seg full mb">${[['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']].map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="seg full mb">${segModes().map(([k, l]) => `<button data-m="${k}" class="${k === lbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${lbMode !== 'last' ? `<div class="lbt">${I.clock}<span>Resets in <b id="lbCd">${cdTxt(rsT)}</b></span><em>${rsL}</em></div>` : ''}
     <div class="chips mb">${['All', ...S.tiers.map(t => t.name)].map(t => `<button data-t="${t}" class="${t === lbTier ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="lbl mb" style="margin-left:4px">Top 10 ${periodLbl}${lbMode !== 'last' ? ' · updates every 2 min' : ''}</div>
