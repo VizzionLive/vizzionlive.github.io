@@ -212,6 +212,35 @@ P.flags = async () => {
   v.querySelectorAll('[data-va]').forEach(b => b.onclick = () => ui.enterViewAs && ui.enterViewAs(b.dataset.va));
 };
 /* ================= Creator coins (admin) ================= */
+/* How a creator got (and spent) their coins */
+const coinKind = r => /^Badge:/.test(r) ? 'Badges' : /^Redeemed:/.test(r) ? 'Redeemed' : /^Reached .* League/.test(r) ? 'Reaching a league' : /gallery/i.test(r) ? 'Gift gallery' : /^Task:/.test(r) ? 'Tasks' : /^Rising Star/.test(r) ? 'Rising Star' : r;
+const coinNote = { 'Rising Star': '100K diamonds + 40 LIVE hours in their first 14 days on the app' };
+async function coinHistory(id, h) {
+  if (!id) return go('creator/' + h);
+  const [{ data: led, error: e1 }, { data: reds }] = await Promise.all([
+    sb.from('points_ledger').select('amount,reason,created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(500),
+    sb.from('redemptions').select('reward_name,cost,status,created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(100)]);
+  if (e1) return err(e1);
+  const L = led || [], R = reds || [];
+  const earned = L.filter(x => x.amount > 0).reduce((s, x) => s + x.amount, 0);
+  const spent = -L.filter(x => x.amount < 0).reduce((s, x) => s + x.amount, 0);
+  const G = {};
+  L.filter(x => x.amount > 0).forEach(x => { const k = coinKind(x.reason || ''); (G[k] = G[k] || { sum: 0, items: [] }).sum += x.amount; G[k].items.push(x); });
+  const groups = Object.entries(G).sort((a, c) => c[1].sum - a[1].sum);
+  const d = t => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+  const row = (title, sub, val, cls) => `<div class="li" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${title}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div><b class="${cls || ''}" style="font:800 15px var(--hd)">${val}</b></div>`;
+  sheet(`<h3>@${esc(h)} \u00b7 coins</h3>
+    <p class="lbl">Earned ${fmt(earned)} \u00b7 Redeemed ${fmt(spent)} \u00b7 Has ${fmt(earned - spent)} now</p>
+    <h4 class="mt">Where the coins came from</h4>
+    <div class="card tight">${groups.map(([k, g]) => row(esc(k), (coinNote[k] ? coinNote[k] + ' \u00b7 ' : '') + (g.items.length > 1 || k === 'Badges' ? g.items.map(x => esc(String(x.reason || '').replace(/^Badge: /, '')) + ' (' + fmt(x.amount) + ', ' + d(x.created_at) + ')').join(' \u00b7 ') : d(g.items[0].created_at)), '+' + fmt(g.sum), 'up')).join('') || empty('coin', 'No coins earned yet', '')}</div>
+    <h4 class="mt">Redeemed</h4>
+    <div class="card tight">${R.map(x => row(esc(x.reward_name || 'Reward'), d(x.created_at) + ' \u00b7 ' + (x.status === 'sent' ? 'Sent' : x.status === 'pending' ? 'Waiting to send' : esc(x.status || '')), '\u2212' + fmt(x.cost))).join('') || '<div class="empty">Nothing redeemed yet.</div>'}</div>
+    <h4 class="mt">Every coin, newest first</h4>
+    <div class="card tight">${L.map(x => row(esc(x.reason || ''), d(x.created_at), (x.amount > 0 ? '+' : '\u2212') + fmt(Math.abs(x.amount)), x.amount > 0 ? 'up' : '')).join('') || '<div class="empty">No history yet.</div>'}</div>
+    <button class="btn block mt" id="coOpen" data-close>Open their page</button>
+    <button class="btn block mt" data-close>Close</button>`);
+  const o = document.getElementById('coOpen'); if (o) o.addEventListener('click', () => go('creator/' + h));
+}
 P.coins = async () => {
   setTitle('Creator coins');
   if (!isAdmin()) return go('hq');
@@ -237,14 +266,14 @@ P.coins = async () => {
     <div class="hero"><div class="capx">Coins creators can spend in Rewards</div>
       <div class="fstats" style="grid-template-columns:repeat(3,1fr)"><div><b>${short(total)}</b><span>coins total</span></div><div><b class="up">${canN}</b><span>can redeem now</span></div><div><b>${reqN}</b><span>waiting to send</span></div></div>
       ${reqN ? `<button class="btn gold block mt" id="coSend">${I.gift} Send ${reqN} requested reward${reqN > 1 ? 's' : ''}</button>` : ''}
-      <p class="lbl" style="margin-top:10px">Cheapest reward is ${fmt(low)} coins. Tap a creator to open their page.</p></div>
+      <p class="lbl" style="margin-top:10px">Cheapest reward is ${fmt(low)} coins. Tap a creator to see how they got their coins.</p></div>
     <div class="seg full mb" id="coSeg">${[['req', 'Requested', reqP], ['can', 'Can redeem', canN], ['all', 'Everyone', rows.length]].map(([k, l, n]) => `<button data-cf="${k}">${l} · ${n}</button>`).join('')}</div>
     <input class="inp mb" id="coQ" placeholder="Search @username">
     <div class="card tight" id="coL"></div></div>`;
   const line = r => {
     const h = r.p.tiktok_handle || '';
     const status = r.best ? `Can get: ${esc(r.best.name)}` : r.next ? `${fmt(r.next.cost - r.coins)} more for ${esc(r.next.name)}` : 'No rewards set up';
-    return `<div class="li click" data-c="${esc(h)}" style="grid-template-columns:auto minmax(0,1fr) auto">${avatar(h)}<div><div class="t">@${esc(h)} ${r.req.length ? '<span class="chip gold">Requested</span>' : r.best ? '<span class="chip green">Can redeem</span>' : ''}</div>
+    return `<div class="li click" data-c="${esc(h)}" data-id="${esc(r.p.id)}" style="grid-template-columns:auto minmax(0,1fr) auto">${avatar(h)}<div><div class="t">@${esc(h)} ${r.req.length ? '<span class="chip gold">Requested</span>' : r.best ? '<span class="chip green">Can redeem</span>' : ''}</div>
       <div class="s">${status}${r.p.manager_group ? ' · ' + esc(r.p.manager_group) : ''}</div>
       ${!r.best && r.next ? fbar(r.coins / r.next.cost) : ''}
       ${r.req.length ? `<div class="s">Asked for ${r.req.map(q => esc(q.reward_name)).join(', ')} · ${ago(r.req[0].created_at)}</div>` : ''}</div>
@@ -255,7 +284,7 @@ P.coins = async () => {
     $('coSeg').querySelectorAll('[data-cf]').forEach(b => b.classList.toggle('on', b.dataset.cf === f));
     const list = rows.filter(r => (f === 'all' || (f === 'can' ? r.best : r.req.length)) && (!q || String(r.p.tiktok_handle).toLowerCase().includes(q) || String(r.p.display_name || '').toLowerCase().includes(q)));
     $('coL').innerHTML = list.map(line).join('') || empty('coin', f === 'req' ? 'No requests right now' : f === 'can' ? 'No one can redeem yet' : 'No creators found', '');
-    $('coL').querySelectorAll('[data-c]').forEach(el => el.onclick = () => go('creator/' + el.dataset.c));
+    $('coL').querySelectorAll('[data-c]').forEach(el => el.onclick = () => coinHistory(el.dataset.id, el.dataset.c));
   };
   $('coSeg').querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { f = b.dataset.cf; draw(); });
   $('coQ').oninput = draw;
