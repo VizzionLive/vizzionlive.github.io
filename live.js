@@ -355,7 +355,7 @@ wrap('home', async (_, r) => {
 let lbMode = 'month', lbMetric = 'd', lbTier = 'All', lbAll = false;
 /* ---------- Owners only: Backstage day, 7 PM to 7 PM ET ---------- */
 const isCoOwner = () => !S.preview && !!(S.me && (Vz.ui.coOwners || {})[S.me.id]);
-const segModes = () => [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month'], ...(isCoOwner() ? [['b7', '7–7 PM']] : [])];
+const segModes = () => isCoOwner() ? [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last mo.'], ['b7', '7–7 PM']] : [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']];
 let obDay = null;
 async function ownerBoard() {
   if (!isCoOwner()) { lbMode = 'today'; return P.board(); }
