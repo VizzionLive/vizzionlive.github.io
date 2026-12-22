@@ -1,26 +1,28 @@
 (function () {
   /* Vizzion: knockout brackets in the app (route #ko/<id>), plus a bracket card on the tournament page.
      The same bracket is shown read-only at cup.html?id=<id> for creators who aren't in the app.
-     Only admins (the owners) can add creators, redo the draw or enter winners. */
+     Only admins (the owners) can add creators, redo the draw or add battle wins. */
   const { sb, $, esc, S, avatar, isAdmin, sheet, toast, err, go, copyText, empty } = Vz;
   const P = Vz.pages;
   const KO = window.KO;
   const pub = id => location.origin + location.pathname.replace(/[^/]*$/, '') + 'cup.html?id=' + id;
-  let view = { id: null, tab: null }, tick = null;
+  let tick = null;
   const load = id => sb.from('ko_brackets').select('*').eq('id', id).maybeSingle();
 
-  /* read the latest copy, change it, save it (so two owners editing don't undo each other) */
+  /* read the latest copy, change it, save it (so two owners editing don't undo each other); returns the new state */
   async function change(id, fn) {
     const { data, error } = await load(id);
-    if (error || !data) return err(error || { message: 'Bracket not found' });
+    if (error || !data) { err(error || { message: 'Bracket not found' }); return null; }
     const st = KO.fix(data.state);
     const msg = fn(st);
-    if (msg === false) return;
-    const r = await sb.from('ko_brackets').update({ state: st, updated_at: new Date().toISOString() }).eq('id', id).select('id');
-    if (r.error) return err(r.error);
-    if (!r.data || !r.data.length) return err({ message: 'Only the owners can change the bracket' });
+    if (msg === false) return null;
+    const save = { seed: st.seed, slots: st.slots, sc: st.sc };
+    const r = await sb.from('ko_brackets').update({ state: save, updated_at: new Date().toISOString() }).eq('id', id).select('id');
+    if (r.error) { err(r.error); return null; }
+    if (!r.data || !r.data.length) { err({ message: 'Only the owners can change the bracket' }); return null; }
     if (msg) toast(msg);
     P.ko(id);
+    return st;
   }
 
   function addSheet(id, st) {
@@ -33,7 +35,7 @@
       <datalist id="koAgs">${['Vizzion', ...ags.filter(a => a !== 'Vizzion')].map(a => `<option value="${esc(a)}">`).join('')}</datalist>
       <label class="lbl mt2" for="koHs" style="display:block">Usernames</label>
       <textarea class="inp mt" id="koHs" rows="6" placeholder="@username" style="resize:vertical"></textarea>
-      <p class="tiny dim mt">${KO.started(st) ? 'Results are in, so new creators go into the open spots as they are.' : 'The draw is set up so first-round matches are between different agencies. Nobody already placed gets moved.'}</p>
+      <p class="tiny dim mt">${KO.started(st) ? 'Battles have started, so new creators go into the open spots as they are.' : 'First-round matches stay between different agencies where possible. Nobody already placed gets moved.'}</p>
       <div class="row mt2" style="gap:8px"><button class="btn primary" id="koGo">Add</button><button class="btn ghost" data-close>Cancel</button></div>`, (el, close) => {
       el.querySelector('#koGo').onclick = () => {
         const ag = el.querySelector('#koAg').value.trim();
@@ -52,54 +54,73 @@
     });
   }
 
-  function pickSheet(id, st, r, i, h) {
-    const [a, b] = KO.pair(st, r, i), w = st.win[r + '-' + i];
-    const both = a && b;
-    const canRemove = r === 0 && !w;
-    sheet(`<h3>${r === KO.ROUNDS - 1 ? 'Final' : KO.RN[r] + ' · Match ' + (i + 1)}</h3>
-      <p class="lbl mt">@${esc(a || 'open spot')} vs @${esc(b || 'open spot')}</p>
-      <div class="mt2" style="display:flex;flex-direction:column;gap:8px">
-        ${both && w !== h ? `<button class="btn primary block" id="koWin">@${esc(h)} won</button>` : ''}
-        ${w ? `<button class="btn block" id="koUndo">Undo this result</button>` : ''}
-        ${!both && !w ? `<p class="tiny dim">The winner can be entered once both creators are in this match.</p>` : ''}
-        ${canRemove ? `<button class="btn no block" id="koRm">Take @${esc(h)} out of the bracket</button>` : ''}
-        <button class="btn ghost block" data-close>Cancel</button>
-      </div>`, (el, close) => {
-      const on = (sel, fn) => { const x = el.querySelector(sel); if (x) x.onclick = () => { close(); fn(); }; };
-      on('#koWin', () => change(id, s => { const [x, y] = KO.pair(s, r, i); if (h !== x && h !== y) return (toast('This match changed, try again'), false); KO.setWin(s, r, i, h); return '@' + h + ' moves on'; }));
-      on('#koUndo', () => change(id, s => { KO.setWin(s, r, i, null); return 'Result removed'; }));
-      on('#koRm', () => change(id, s => { if (s.win['0-' + i]) return (toast('This match already has a result'), false); KO.remove(s, h); return '@' + h + ' taken out'; }));
+  /* score keeper for one series: + after each battle, − to fix a mistake */
+  async function matchSheet(id, r, i) {
+    const { data } = await load(id);
+    if (!data) return;
+    const body = st => {
+      const [a, b] = KO.pair(st, r, i), [sa, sb] = KO.scoreOf(st, r, i), w = st.win[r + '-' + i], need = KO.NEED(r);
+      const row = (h, s) => h ? `<div class="li" style="gap:10px">${avatar(h, 40)}<div style="flex:1;min-width:0"><div class="t" style="overflow:hidden;text-overflow:ellipsis">@${esc(h)}</div><div class="s">${esc(KO.agOf(st, h))}${w === h ? ' · moves on' : ''}</div></div>
+          <div class="row" style="gap:6px;align-items:center"><button class="btn sm" data-d="-1" data-h="${esc(h)}" ${s ? '' : 'disabled'} aria-label="Take a battle win away from @${esc(h)}">−</button><b style="min-width:24px;text-align:center;font-size:22px">${s}</b><button class="btn primary sm" data-d="1" data-h="${esc(h)}" ${w || !a || !b ? 'disabled' : ''} aria-label="Add a battle win for @${esc(h)}">+</button></div></div>`
+        : `<div class="li"><div class="s">${r === 0 ? 'Open spot' : 'Waiting on the earlier match'}</div></div>`;
+      return `<h3>${KO.RN[r]}${r === KO.ROUNDS - 1 ? '' : ' · match ' + (i + 1)}</h3>
+        <p class="lbl mt">Best of ${KO.BEST(r)}: first to ${need} battle wins moves on. Tap + for whoever won each battle.</p>
+        <div class="mt2">${row(a, sa)}${row(b, sb)}</div>
+        ${w ? `<p class="lbl mt2" style="color:var(--green)">@${esc(w)} wins the series ${Math.max(sa, sb)}–${Math.min(sa, sb)}.</p>` : ''}
+        ${r === 0 && !sa && !sb ? [a, b].filter(Boolean).map(h => `<button class="btn no block mt" data-rm="${esc(h)}">Take @${esc(h)} out of the bracket</button>`).join('') : ''}
+        <button class="btn ghost block mt2" data-close>Done</button>`;
+    };
+    sheet(body(KO.fix(data.state)), (el, close) => {
+      const wire = () => {
+        el.querySelectorAll('[data-close]').forEach(x => x.onclick = close);
+        el.querySelectorAll('[data-d]').forEach(btn => btn.onclick = async () => {
+          el.querySelectorAll('button').forEach(x => { x.disabled = true; });
+          const h = btn.dataset.h, d = +btn.dataset.d;
+          const ns = await change(id, s => {
+            const before = s.win[r + '-' + i];
+            if (!KO.score(s, r, i, h, d)) return (toast('That score can\'t change'), false);
+            const after = s.win[r + '-' + i];
+            return after && after !== before ? '@' + after + ' moves on' : '';
+          });
+          const fresh = ns || KO.fix(((await load(id)).data || {}).state);
+          el.innerHTML = body(fresh); wire();
+        });
+        el.querySelectorAll('[data-rm]').forEach(btn => btn.onclick = () => {
+          const h = btn.dataset.rm; close();
+          change(id, s => { const [x, y] = KO.scoreOf(s, 0, i); if (x || y) return (toast('This match already has battles in'), false); KO.remove(s, h); return '@' + h + ' taken out'; });
+        });
+      };
+      wire();
     });
   }
 
   P.ko = async (id) => {
     id = +id; clearInterval(tick);
     const v = $('view'); const t = $('ptitle'); if (t) t.textContent = 'Bracket';
-    if (view.id !== id) view = { id, tab: null };
     if (!v.querySelector('.ko')) v.innerHTML = `<div class="card"><div class="lbl">Loading the bracket…</div></div>`;
     const { data: b, error } = await load(id);
     if (!String(S.route || '').startsWith('ko')) return;
     if (error || !b) { v.innerHTML = `<div class="card">${empty('cup', 'Bracket not found', '')}</div>`; return; }
     const st = KO.fix(b.state), admin = isAdmin();
-    const draw = () => {
-      const tools = admin ? `<div class="card"><div class="row wrap" style="gap:8px">
-          <button class="btn primary" id="koAdd">Add creators</button>
-          <button class="btn" id="koLink">Copy public link</button>
-          ${KO.started(st) ? '' : '<button class="btn ghost" id="koDraw">Redo the draw</button>'}</div>
-          <p class="tiny dim mt">Tap a creator to mark the winner or take her out. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
-      v.innerHTML = `<div class="fade">${KO.render(b, { tab: view.tab, admin, av: h => avatar(h, 34), kicker: admin ? 'Bracket · only owners can edit' : 'Tournament bracket' })}${tools}</div>`;
-      v.querySelectorAll('[data-kt]').forEach(x => x.onclick = () => { view.tab = +x.dataset.kt; draw(); });
-      v.querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { const [r, i, h] = x.dataset.pick.split('|'); pickSheet(id, st, +r, +i, h); });
-      const add = $('koAdd'); if (add) add.onclick = () => addSheet(id, st);
-      const lk = $('koLink'); if (lk) lk.onclick = () => copyText(pub(id), 'Public link copied');
-      const dr = $('koDraw'); if (dr) dr.onclick = () => sheet(`<h3>Redo the draw?</h3><p class="lbl mt">Everyone gets new first-round opponents. Matches stay between different agencies where possible.</p><div class="row mt2" style="gap:8px"><button class="btn primary" id="koYes">Redo the draw</button><button class="btn ghost" data-close>Cancel</button></div>`, (el, close) => {
-        el.querySelector('#koYes').onclick = () => { close(); change(id, s => { if (KO.started(s)) return (toast('Results are already in'), false); s.seed = Math.floor(Math.random() * 1e9); KO.redraw(s); return 'New draw made'; }); };
-      });
-    };
-    draw();
+    let host = $('koHost');
+    if (!host) {
+      v.innerHTML = `<div class="fade"><div id="koHost"></div><div id="koTools"></div></div>`;
+      host = $('koHost');
+    }
+    KO.mount(host, b, { admin, kicker: admin ? 'Bracket · only owners can edit' : 'Tournament bracket', onMatch: admin ? (r, i) => matchSheet(id, r, i) : null });
+    $('koTools').innerHTML = admin ? `<div class="card"><div class="row wrap" style="gap:8px">
+        ${st.slots.some(x => !x) ? '<button class="btn primary" id="koAdd">Add creators</button>' : ''}
+        <button class="btn" id="koLink">Copy public link</button>
+        ${KO.started(st) ? '' : '<button class="btn ghost" id="koDraw">Redo the draw</button>'}</div>
+        <p class="tiny dim mt">Tap a match to add battle wins or take a creator out. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
+    const add = $('koAdd'); if (add) add.onclick = () => addSheet(id, st);
+    const lk = $('koLink'); if (lk) lk.onclick = () => copyText(pub(id), 'Public link copied');
+    const dr = $('koDraw'); if (dr) dr.onclick = () => sheet(`<h3>Redo the draw?</h3><p class="lbl mt">Everyone gets new first-round opponents. Matches stay between different agencies where possible.</p><div class="row mt2" style="gap:8px"><button class="btn primary" id="koYes">Redo the draw</button><button class="btn ghost" data-close>Cancel</button></div>`, (el, close) => {
+      el.querySelector('#koYes').onclick = () => { close(); change(id, s => { if (KO.started(s)) return (toast('Battles have already started'), false); s.seed = Math.floor(Math.random() * 1e9); KO.redraw(s); return 'New draw made'; }); };
+    });
     tick = setInterval(async () => {
       if (!String(S.route || '').startsWith('ko')) return clearInterval(tick);
-      if (!document.getElementById('sheet') || !document.getElementById('sheet').classList.contains('hide')) return;
+      const sh = document.getElementById('sheet'); if (sh && !sh.classList.contains('hide')) return;
       const { data } = await load(id);
       if (data && data.updated_at !== b.updated_at && String(S.route || '').startsWith('ko')) P.ko(id);
     }, 30000);
@@ -114,10 +135,10 @@
       const { data } = await sb.from('ko_brackets').select('id,name,starts_at,state').eq('tournament_id', +id).maybeSingle();
       if (data && String(S.route) === 'tournaments/' + id && !document.getElementById('koCard')) {
         const st = KO.fix(data.state), n = st.slots.filter(Boolean).length, champ = st.win[(KO.ROUNDS - 1) + '-0'];
-        const host = $('view').querySelector('.fade') || $('view');
-        host.insertAdjacentHTML('afterbegin', `<div class="card click" id="koCard" role="link" tabindex="0">
-          <div class="row between" style="gap:10px"><div><div class="cap">Bracket</div><h3 style="font-size:19px;margin-top:6px">${champ ? 'Champion: @' + esc(champ) : esc(n + ' of ' + KO.SIZE + ' creators in')}</h3>
-          <div class="lbl">1v1 knockout${data.starts_at ? ' · ' + esc(KO.whenET(new Date(data.starts_at))) : ''}</div></div>
+        const hostEl = $('view').querySelector('.fade') || $('view');
+        hostEl.insertAdjacentHTML('afterbegin', `<div class="card click" id="koCard" role="link" tabindex="0">
+          <div class="row between" style="gap:10px"><div><div class="cap">Bracket</div><h3 style="font-size:19px;margin-top:6px">${champ ? 'Champion: @' + esc(champ) : esc(n === KO.SIZE ? 'All ' + KO.SIZE + ' creators are in' : n + ' of ' + KO.SIZE + ' creators in')}</h3>
+          <div class="lbl">Best of 3 · Championship best of 5${data.starts_at ? ' · ' + esc(KO.whenET(new Date(data.starts_at))) : ''}</div></div>
           <span class="link" style="white-space:nowrap">See bracket ›</span></div></div>`);
         const c = $('koCard'); c.onclick = () => go('ko/' + data.id); c.onkeydown = e => { if (e.key === 'Enter') go('ko/' + data.id); };
       }
