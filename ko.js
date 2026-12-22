@@ -118,7 +118,7 @@
         host.insertAdjacentHTML('afterbegin', `<div class="card click" id="koCard" role="link" tabindex="0">
           <div class="row between" style="gap:10px"><div><div class="cap">Bracket</div><h3 style="font-size:19px;margin-top:6px">${champ ? 'Champion: @' + esc(champ) : esc(n + ' of ' + KO.SIZE + ' creators in')}</h3>
           <div class="lbl">1v1 knockout${data.starts_at ? ' · ' + esc(KO.whenET(new Date(data.starts_at))) : ''}</div></div>
-          <span class="link">See bracket ›</span></div></div>`);
+          <span class="link" style="white-space:nowrap">See bracket ›</span></div></div>`);
         const c = $('koCard'); c.onclick = () => go('ko/' + data.id); c.onkeydown = e => { if (e.key === 'Enter') go('ko/' + data.id); };
       }
     } catch (e) {}
