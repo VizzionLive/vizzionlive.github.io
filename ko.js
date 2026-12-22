@@ -16,7 +16,7 @@
     const st = KO.fix(data.state);
     const msg = fn(st);
     if (msg === false) return null;
-    const save = { seed: st.seed, slots: st.slots, sc: st.sc };
+    const save = { seed: st.seed, locked: !!st.locked, slots: st.slots, sc: st.sc };
     const r = await sb.from('ko_brackets').update({ state: save, updated_at: new Date().toISOString() }).eq('id', id).select('id');
     if (r.error) { err(r.error); return null; }
     if (!r.data || !r.data.length) { err({ message: 'Only the owners can change the bracket' }); return null; }
@@ -111,8 +111,8 @@
     $('koTools').innerHTML = admin ? `<div class="card"><div class="row wrap" style="gap:8px">
         ${st.slots.some(x => !x) ? '<button class="btn primary" id="koAdd">Add creators</button>' : ''}
         <button class="btn" id="koLink">Copy public link</button>
-        ${KO.started(st) ? '' : '<button class="btn ghost" id="koDraw">Redo the draw</button>'}</div>
-        <p class="tiny dim mt">Tap a match to add battle wins or take a creator out. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
+        ${KO.started(st) || st.locked ? '' : '<button class="btn ghost" id="koDraw">Redo the draw</button>'}</div>
+        <p class="tiny dim mt">${st.locked ? 'The matchups are seeded, so they stay as they are. ' : ''}Tap a match to add battle wins or take a creator out. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
     const add = $('koAdd'); if (add) add.onclick = () => addSheet(id, st);
     const lk = $('koLink'); if (lk) lk.onclick = () => copyText(pub(id), 'Public link copied');
     const dr = $('koDraw'); if (dr) dr.onclick = () => sheet(`<h3>Redo the draw?</h3><p class="lbl mt">Everyone gets new first-round opponents. Matches stay between different agencies where possible.</p><div class="row mt2" style="gap:8px"><button class="btn primary" id="koYes">Redo the draw</button><button class="btn ghost" data-close>Cancel</button></div>`, (el, close) => {
