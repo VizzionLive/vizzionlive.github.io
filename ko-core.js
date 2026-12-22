@@ -38,7 +38,7 @@
       const o = {}; for (const [h, n] of Object.entries(v)) { const x = Math.floor(+n); if (x > 0) o[norm(h)] = Math.min(x, 3); }
       if (Object.keys(o).length) sc[k] = o;
     }
-    return settle({ seed: st.seed || Math.floor(Math.random() * 1e9), slots, sc, win: {} });
+    return settle({ seed: st.seed || Math.floor(Math.random() * 1e9), locked: !!st.locked, slots, sc, win: {} });
   }
   const agOf = (st, h) => { const p = st.slots.find(x => x && x.h === h); return p ? p.ag : ''; };
   const started = st => Object.values(st.sc).some(s => Object.values(s).some(n => n > 0));
@@ -59,14 +59,14 @@
     order.forEach((p, k) => { st.slots[pos[k]] = p; });
     settle(st);
   }
-  /* add creators: before any battle the draw is redone; after that, open spots are filled in place */
+  /* add creators: before any battle the draw is redone (unless it was seeded by hand); after that, open spots are filled in place */
   function add(st, list) {
     const have = new Set(st.slots.filter(Boolean).map(p => p.h)), out = { added: [], dup: [], full: [] };
     for (const p of list) {
       if (!p.h) continue;
       if (have.has(p.h)) { out.dup.push(p.h); continue; }
       let k = -1;
-      if (started(st)) {
+      if (started(st) || st.locked) {
         for (const m of SPREAD) { for (const j of [2 * m, 2 * m + 1]) if (k < 0 && !st.slots[j] && st.slots[j ^ 1] && st.slots[j ^ 1].ag !== p.ag) k = j; }
         if (k < 0) for (const m of SPREAD) if (k < 0 && !st.slots[2 * m] && !st.slots[2 * m + 1]) k = 2 * m;
       }
@@ -74,7 +74,7 @@
       if (k < 0) { out.full.push(p.h); continue; }
       st.slots[k] = { h: p.h, ag: p.ag }; have.add(p.h); out.added.push(p.h);
     }
-    if (!started(st)) redraw(st); else settle(st);
+    if (!started(st) && !st.locked) redraw(st); else settle(st);
     return out;
   }
   function remove(st, h) {
@@ -82,7 +82,7 @@
     if (k < 0) return false;
     st.slots[k] = null;
     delete st.sc['0-' + (k >> 1)];
-    if (!started(st)) redraw(st); else settle(st);
+    if (!started(st) && !st.locked) redraw(st); else settle(st);
     return true;
   }
   /* add (d = 1) or take away (d = -1) a battle win in a series */
