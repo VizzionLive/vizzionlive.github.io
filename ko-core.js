@@ -1,11 +1,13 @@
-/* Vizzion knockout bracket (1v1, single elimination, 32 creators).
+/* Vizzion knockout bracket, March Madness style: 32 creators, two halves meeting in the Championship.
+   Every round is best of 3 (first to 2 battle wins); the Championship is best of 5 (first to 3).
    Shared by the app (ko.js) and the public view-only page (cup.html).
    Creators are stored by TikTok username plus agency, so nobody needs an app account.
-   state = { seed, slots: [32 x {h, ag} | null], win: { "round-match": handle } } */
+   state = { seed, slots: [32 x {h, ag} | null], sc: { "round-match": { handle: battle wins } } } */
 (function (root) {
   const SIZE = 32, ROUNDS = 5;
-  const RN = ['Round 1', 'Round of 16', 'Quarterfinals', 'Semifinals', 'Final'];
-  const TABS = ['Round 1', 'Last 16', 'Quarters', 'Semis', 'Final', 'Full bracket'];
+  const RN = ['Round of 32', 'Sweet 16', 'Elite 8', 'Final 4', 'Championship'];
+  const NEED = r => r === ROUNDS - 1 ? 3 : 2;
+  const BEST = r => NEED(r) * 2 - 1;
   /* first-round matches in an order that spreads one agency across both halves of the bracket */
   const SPREAD = [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15];
   const OTHER = ['#FF9F6B', '#A98BFF', '#45D9D3', '#FF6FCF', '#F5C451'];
@@ -14,17 +16,33 @@
   const hash = s => { let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; } return h; };
   const count = r => SIZE >> (r + 1);
 
+  const pair = (st, r, i) => r === 0
+    ? [st.slots[2 * i] ? st.slots[2 * i].h : null, st.slots[2 * i + 1] ? st.slots[2 * i + 1].h : null]
+    : [st.win[(r - 1) + '-' + (2 * i)] || null, st.win[(r - 1) + '-' + (2 * i + 1)] || null];
+  /* work out every series winner from the battle wins, round by round */
+  function settle(st) {
+    st.win = {};
+    for (let r = 0; r < ROUNDS; r++) for (let i = 0; i < count(r); i++) {
+      const [a, b] = pair(st, r, i), s = st.sc[r + '-' + i] || {};
+      if (a && b) { if ((s[a] || 0) >= NEED(r)) st.win[r + '-' + i] = a; else if ((s[b] || 0) >= NEED(r)) st.win[r + '-' + i] = b; }
+    }
+    return st;
+  }
   function fix(st) {
     st = st && typeof st === 'object' ? st : {};
     const slots = (Array.isArray(st.slots) ? st.slots : []).slice(0, SIZE).map(x => x && x.h ? { h: norm(x.h), ag: String(x.ag || '').trim() || 'Other' } : null);
     while (slots.length < SIZE) slots.push(null);
-    return { seed: st.seed || Math.floor(Math.random() * 1e9), slots, win: st.win && typeof st.win === 'object' ? Object.assign({}, st.win) : {} };
+    const sc = {};
+    if (st.sc && typeof st.sc === 'object') for (const [k, v] of Object.entries(st.sc)) {
+      if (!/^\d-\d{1,2}$/.test(k) || !v || typeof v !== 'object') continue;
+      const o = {}; for (const [h, n] of Object.entries(v)) { const x = Math.floor(+n); if (x > 0) o[norm(h)] = Math.min(x, 3); }
+      if (Object.keys(o).length) sc[k] = o;
+    }
+    return settle({ seed: st.seed || Math.floor(Math.random() * 1e9), slots, sc, win: {} });
   }
   const agOf = (st, h) => { const p = st.slots.find(x => x && x.h === h); return p ? p.ag : ''; };
-  const pair = (st, r, i) => r === 0
-    ? [st.slots[2 * i] ? st.slots[2 * i].h : null, st.slots[2 * i + 1] ? st.slots[2 * i + 1].h : null]
-    : [st.win[(r - 1) + '-' + (2 * i)] || null, st.win[(r - 1) + '-' + (2 * i + 1)] || null];
-  const started = st => Object.keys(st.win).length > 0;
+  const started = st => Object.values(st.sc).some(s => Object.values(s).some(n => n > 0));
+  const scoreOf = (st, r, i) => { const [a, b] = pair(st, r, i), s = st.sc[r + '-' + i] || {}; return [a ? s[a] || 0 : 0, b ? s[b] || 0 : 0]; };
 
   /* The draw: biggest agency first, each agency in a fixed random order (from seed).
      Everyone takes the first slot of a match before anyone takes a second slot, so first-round
@@ -39,9 +57,9 @@
     const pos = SPREAD.map(m => 2 * m).concat(SPREAD.map(m => 2 * m + 1));
     st.slots = Array(SIZE).fill(null);
     order.forEach((p, k) => { st.slots[pos[k]] = p; });
+    settle(st);
   }
-
-  /* add creators: before any result the draw is redone; after that, open spots are filled in place */
+  /* add creators: before any battle the draw is redone; after that, open spots are filled in place */
   function add(st, list) {
     const have = new Set(st.slots.filter(Boolean).map(p => p.h)), out = { added: [], dup: [], full: [] };
     for (const p of list) {
@@ -56,34 +74,32 @@
       if (k < 0) { out.full.push(p.h); continue; }
       st.slots[k] = { h: p.h, ag: p.ag }; have.add(p.h); out.added.push(p.h);
     }
-    if (!started(st)) redraw(st);
+    if (!started(st)) redraw(st); else settle(st);
     return out;
   }
   function remove(st, h) {
     const k = st.slots.findIndex(x => x && x.h === h);
     if (k < 0) return false;
     st.slots[k] = null;
-    if (!started(st)) redraw(st);
+    delete st.sc['0-' + (k >> 1)];
+    if (!started(st)) redraw(st); else settle(st);
     return true;
   }
-  /* set or clear a match winner; results further on that depended on the old winner are cleared */
-  function setWin(st, r, i, h) {
-    const key = r + '-' + i, old = st.win[key];
-    if (old && old !== h) {
-      let rr = r + 1, ii = i >> 1, w = old;
-      while (rr < ROUNDS) {
-        const kk = rr + '-' + ii, cur = st.win[kk];
-        if (!cur) break;
-        if (rr === r + 1 || cur === w) { delete st.win[kk]; w = cur; } else break;
-        rr++; ii >>= 1;
-      }
-    }
-    if (h) st.win[key] = h; else delete st.win[key];
-  }
-  function current(st) {
-    if (st.win[(ROUNDS - 1) + '-0']) return ROUNDS - 1;
-    for (let r = 0; r < ROUNDS; r++) for (let i = 0; i < count(r); i++) { const [a, b] = pair(st, r, i); if (a && b && !st.win[r + '-' + i]) return r; }
-    return 0;
+  /* add (d = 1) or take away (d = -1) a battle win in a series */
+  function score(st, r, i, h, d) {
+    settle(st);
+    const [a, b] = pair(st, r, i);
+    if (!a || !b || (h !== a && h !== b)) return false;
+    const key = r + '-' + i, s = Object.assign({}, st.sc[key] || {});
+    Object.keys(s).forEach(k => { if (k !== a && k !== b) delete s[k]; });
+    const n = NEED(r), cur = s[h] || 0, other = s[h === a ? b : a] || 0;
+    if (d > 0 && (cur >= n || other >= n)) return false;
+    if (d < 0 && !cur) return false;
+    s[h] = cur + (d > 0 ? 1 : -1);
+    if (!s[h]) delete s[h];
+    if (Object.keys(s).length) st.sc[key] = s; else delete st.sc[key];
+    settle(st);
+    return true;
   }
   function colors(st) {
     const c = { Vizzion: '#3D8BFF' }; let k = 0;
@@ -96,86 +112,115 @@
     return day + ' · ' + t + ' ET';
   }
 
+  /* ---------- the bracket picture ---------- */
+  const W = 152, H = 56, G = 26, U = 66, TOP = 62, PAD = 10;
+  const CW = PAD * 2 + 9 * W + 8 * G, CH = TOP + 8 * U + 18;
+  const colX = c => PAD + c * (W + G);
+  const sideOf = (r, i) => r === ROUNDS - 1 ? -1 : (i < count(r) / 2 ? 0 : 1);
+  const colOf = (r, i) => r === ROUNDS - 1 ? 4 : sideOf(r, i) === 0 ? r : 8 - r;
+  const yOf = (r, i) => { if (r === ROUNDS - 1) return TOP + 4 * U; const unit = U * (1 << r), local = sideOf(r, i) ? i - count(r) / 2 : i; return TOP + unit * local + unit / 2; };
+
   function css() {
-    if (typeof document === 'undefined' || document.getElementById('ko-css')) return;
-    const s = document.createElement('style'); s.id = 'ko-css';
+    if (typeof document === 'undefined' || document.getElementById('ko-css2')) return;
+    const s = document.createElement('style'); s.id = 'ko-css2';
     s.textContent = `
 .ko-head h2{font-size:24px;margin-top:6px;line-height:1.15}
 .ko-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .ko-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c)}
-.ko-tabs{display:flex;margin:2px 0 12px}
-.ko-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.ko-m{background:linear-gradient(180deg,rgba(17,24,48,.55),rgba(12,17,32,.9));border:1px solid var(--line,rgba(125,180,255,.11));border-radius:18px;padding:10px}
-.ko-ml{font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--mute,#8E9BB8);padding:2px 6px 8px}
-.ko-p{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:7px 9px;border-radius:13px;border:1px solid transparent;background:none;text-align:left;color:var(--ink,#EEF3FF);font:inherit}
-.ko-p+.ko-p{margin-top:5px}
-button.ko-p{cursor:pointer}button.ko-p:hover{background:var(--s2,#111830)}
-.ko-p.win{background:rgba(74,222,155,.1);border-color:rgba(74,222,155,.38)}
-.ko-p.lose{opacity:.42}
-.ko-p.empty{color:var(--dim,#6F7C9C);font-size:13.5px;border:1px dashed var(--line2,rgba(125,180,255,.2));justify-content:center}
-.ko-h{font-weight:650;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ko-ag{font-size:11.5px;font-weight:700;color:var(--c);padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);white-space:nowrap}
-.ko-ck{color:var(--green,#4ADE9B);font-weight:800;font-size:16px}
-.ko-av{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#06101F;background:var(--c)}
-.ko-p .av{flex:0 0 auto}
-.ko-champ{margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(245,196,81,.2),rgba(245,196,81,.05));border:1px solid rgba(245,196,81,.42)}
-.ko-champ b{font-size:17px}
-.ko-tree{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px}
-.ko-col{flex:0 0 168px;display:flex;flex-direction:column}
-.ko-col h4{font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--mute,#8E9BB8);margin:0 0 8px;font-family:inherit}
-.ko-colb{display:flex;flex-direction:column;justify-content:space-around;height:1100px}
-.ko-mini{border:1px solid var(--line,rgba(125,180,255,.11));border-radius:10px;background:var(--s1,#0C1120);font-size:12.5px;overflow:hidden}
-.ko-mini div{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--c,transparent);color:var(--ink2,#C9D3EA)}
-.ko-mini div+div{border-top:1px solid var(--line,rgba(125,180,255,.11))}
-.ko-mini .w{font-weight:750;color:var(--ink,#EEF3FF);background:rgba(74,222,155,.08)}
-.ko-mini .l{color:var(--dim,#6F7C9C)}
-.ko-mini .e{color:var(--dim,#6F7C9C);border-left-color:transparent}
-.ko-cmini{border-color:rgba(245,196,81,.45)}`;
+.ko-bwrap{position:relative;border:1px solid var(--line,rgba(125,180,255,.11));border-radius:22px;background:radial-gradient(120% 80% at 50% 45%,rgba(61,139,255,.10),rgba(5,7,15,0) 60%),linear-gradient(180deg,rgba(12,17,32,.9),rgba(5,7,15,.95));overflow:hidden;margin-bottom:12px}
+.ko-zbar{flex:0 0 auto;display:flex;gap:4px;background:rgba(8,11,22,.85);border:1px solid var(--line2,rgba(125,180,255,.2));border-radius:12px;padding:3px}
+.ko-zbar button{min-width:40px;height:36px;border:0;border-radius:9px;background:none;color:var(--ink,#EEF3FF);font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+.ko-zbar button:hover{background:var(--s3,#18213A)}
+.ko-scroll{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.ko-size{position:relative}
+.ko-canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.ko-svg{position:absolute;left:0;top:0;overflow:visible}
+.ko-col{position:absolute;top:12px;text-align:center}
+.ko-col b{display:block;font:800 13px var(--hd,'Space Grotesk',Inter,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--ink,#EEF3FF)}
+.ko-col span{display:block;font-size:11px;font-weight:650;color:var(--mute,#8E9BB8);margin-top:2px}
+.ko-col.fin b{color:#F5C451}
+.ko-b{position:absolute;display:flex;flex-direction:column;padding:0;border-radius:11px;overflow:hidden;background:#0D1326;border:1px solid rgba(125,180,255,.22);box-shadow:0 6px 18px rgba(0,0,0,.35);text-align:left;color:inherit;font:inherit}
+button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
+.ko-b.live{border-color:rgba(245,196,81,.6)}
+.ko-b.fin{border-color:rgba(245,196,81,.55);box-shadow:0 0 0 1px rgba(245,196,81,.2),0 10px 28px rgba(245,196,81,.12)}
+.ko-r{flex:1;display:flex;align-items:center;gap:6px;padding:0 8px 0 7px;border-left:4px solid var(--c,transparent);min-width:0}
+.ko-r+.ko-r{border-top:1px solid rgba(125,180,255,.13)}
+.ko-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:var(--ink2,#C9D3EA)}
+.ko-s{flex:0 0 auto;min-width:18px;text-align:center;font:800 13px Inter,system-ui,sans-serif;color:var(--mute,#8E9BB8)}
+.ko-r.w{background:rgba(74,222,155,.12)}
+.ko-r.w .ko-n{color:#fff;font-weight:800}.ko-r.w .ko-s{color:var(--green,#4ADE9B)}
+.ko-r.l .ko-n,.ko-r.l .ko-s{color:var(--dim,#6F7C9C)}.ko-r.l .ko-n{text-decoration:line-through;text-decoration-color:rgba(111,124,156,.6)}
+.ko-r.e .ko-n{color:var(--dim,#6F7C9C);font-weight:500;font-style:italic}
+.ko-champ{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:16px;text-align:center;background:linear-gradient(180deg,rgba(245,196,81,.22),rgba(245,196,81,.05));border:1px solid rgba(245,196,81,.5)}
+.ko-champ .cap{color:#F5C451}
+.ko-champ b{font-size:14px;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ko-champ svg{width:26px;height:26px}
+.ko-key{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--mute,#8E9BB8);margin:0 2px 10px}`;
     document.head.appendChild(s);
   }
 
-  /* o = { tab, admin, av(handle, agency) -> html, kicker } */
+  /* o = { admin, kicker, zoom } -> html */
   function render(b, o) {
     o = o || {}; css();
-    const st = fix(b.state), col = colors(st), tab = o.tab == null ? current(st) : o.tab;
+    const st = fix(b.state), col = colors(st), z = o.zoom || 1;
     const champ = st.win[(ROUNDS - 1) + '-0'], n = st.slots.filter(Boolean).length;
     const ags = {}; st.slots.forEach(p => { if (p) ags[p.ag] = (ags[p.ag] || 0) + 1; });
     const start = b.starts_at ? new Date(b.starts_at) : null;
     const status = champ ? 'Finished' : start && Date.now() >= start.getTime() ? 'Live now' : start ? whenET(start) : '';
     const cOf = ag => col[ag] || '#8E9BB8';
-    const av = o.av || ((h, ag) => `<span class="ko-av" style="--c:${cOf(ag)}" aria-hidden="true">${esc((h[0] || '?').toUpperCase())}</span>`);
-    const chip = ag => `<span class="ko-ag" style="--c:${cOf(ag)}">${esc(ag)}</span>`;
     const head = `<div class="card ko-head"><div class="cap">${esc(o.kicker || 'Tournament bracket')}</div><h2>${esc(b.name)}</h2>
-      <div class="lbl">${esc(status)}${status ? ' · ' : ''}1v1 knockout · ${SIZE} creators</div>
-      <div class="ko-legend">${Object.entries(ags).map(([a, c]) => `<span class="chip"><i class="ko-dot" style="--c:${cOf(a)}"></i>${esc(a)} · ${c}</span>`).join('')}${n < SIZE ? `<span class="chip">Open spots · ${SIZE - n}</span>` : ''}</div>
-      ${champ ? `<div class="ko-champ">${av(champ, agOf(st, champ))}<div><div class="cap" style="color:#F5C451">Champion</div><b>@${esc(champ)}</b> ${chip(agOf(st, champ))}</div></div>` : ''}</div>`;
-    const tabs = `<div class="seg ko-tabs">${TABS.map((t, k) => `<button type="button" data-kt="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    const match = (r, i) => {
-      const [a, bb] = pair(st, r, i), w = st.win[r + '-' + i];
-      const row = (h, side) => {
-        if (!h) return `<div class="ko-p empty">${r === 0 ? 'Open spot' : 'Winner of ' + (r === 1 ? 'Round 1' : RN[r - 1]) + ' match ' + (2 * i + side + 1)}</div>`;
-        const ag = agOf(st, h), cls = w ? (w === h ? 'win' : 'lose') : '';
-        const inner = `${av(h, ag)}<span class="ko-h">@${esc(h)}</span>${chip(ag)}${w === h ? '<span class="ko-ck" aria-label="Winner">✓</span>' : ''}`;
-        return o.admin ? `<button type="button" class="ko-p ${cls}" data-pick="${r}|${i}|${esc(h)}">${inner}</button>` : `<div class="ko-p ${cls}">${inner}</div>`;
+      <div class="lbl">${esc(status)}${status ? ' · ' : ''}1v1 battles · best of 3, Championship best of 5</div>
+      <div class="ko-legend">${Object.entries(ags).map(([a, c]) => `<span class="chip"><i class="ko-dot" style="--c:${cOf(a)}"></i>${esc(a)} · ${c}</span>`).join('')}${n < SIZE ? `<span class="chip">Open spots · ${SIZE - n}</span>` : ''}</div></div>`;
+    /* column titles */
+    let cols = '';
+    for (let c = 0; c < 9; c++) { const r = c <= 4 ? c : 8 - c; cols += `<div class="ko-col${r === ROUNDS - 1 ? ' fin' : ''}" style="left:${colX(c)}px;width:${W}px"><b>${RN[r]}</b><span>Best of ${BEST(r)}</span></div>`; }
+    /* connector lines */
+    let paths = '';
+    for (let r = 0; r < ROUNDS - 1; r++) for (let i = 0; i < count(r); i++) {
+      const c = colOf(r, i), side = sideOf(r, i), y1 = yOf(r, i), y2 = yOf(r + 1, i >> 1), done = !!st.win[r + '-' + i];
+      const x1 = side === 0 ? colX(c) + W : colX(c), x2 = side === 0 ? colX(c + 1) : colX(c - 1) + W, xm = (x1 + x2) / 2;
+      paths += `<path d="M${x1} ${y1}H${xm}V${y2}H${x2}" stroke="${done ? 'rgba(74,222,155,.75)' : 'rgba(125,180,255,.3)'}" stroke-width="${done ? 2 : 1.5}" fill="none"/>`;
+    }
+    const fy = yOf(ROUNDS - 1, 0), cx = colX(4), chTop = fy - H / 2 - 150, chH = 104;
+    paths += `<path d="M${cx + W / 2} ${chTop + chH}V${fy - H / 2}" stroke="${champ ? 'rgba(245,196,81,.8)' : 'rgba(245,196,81,.35)'}" stroke-width="2" fill="none"/>`;
+    /* match boxes */
+    let boxes = '';
+    for (let r = 0; r < ROUNDS; r++) for (let i = 0; i < count(r); i++) {
+      const [a, bb] = pair(st, r, i), w = st.win[r + '-' + i], [sa, sb] = scoreOf(st, r, i), live = !w && (sa || sb);
+      const row = (h, s, side) => {
+        if (!h) return `<div class="ko-r e"><span class="ko-n">${r === 0 ? 'Open spot' : 'TBD'}</span></div>`;
+        const cls = w ? (w === h ? 'w' : 'l') : '';
+        return `<div class="ko-r ${cls}" style="--c:${cOf(agOf(st, h))}"><span class="ko-n">@${esc(h)}</span>${(sa || sb || w) ? `<span class="ko-s">${s}</span>` : ''}</div>`;
       };
-      return `<div class="ko-m"><div class="ko-ml">${r === ROUNDS - 1 ? 'Final' : 'Match ' + (i + 1)}${w ? ' · done' : ''}</div>${row(a, 0)}${row(bb, 1)}</div>`;
-    };
-    let body;
-    if (tab === TABS.length - 1) {
-      const cols = [];
-      for (let r = 0; r < ROUNDS; r++) {
-        const ms = Array.from({ length: count(r) }, (_, i) => {
-          const [a, bb] = pair(st, r, i), w = st.win[r + '-' + i];
-          const line = h => h ? `<div class="${w ? (w === h ? 'w' : 'l') : ''}" style="--c:${cOf(agOf(st, h))}">@${esc(h)}</div>` : `<div class="e">${r === 0 ? 'Open spot' : 'TBD'}</div>`;
-          return `<div class="ko-mini">${line(a)}${line(bb)}</div>`;
-        }).join('');
-        cols.push(`<div class="ko-col"><h4>${RN[r]}</h4><div class="ko-colb">${ms}</div></div>`);
-      }
-      cols.push(`<div class="ko-col"><h4>Champion</h4><div class="ko-colb"><div class="ko-mini ko-cmini"><div class="${champ ? 'w' : 'e'}"${champ ? ` style="--c:${cOf(agOf(st, champ))}"` : ''}>${champ ? '@' + esc(champ) : 'TBD'}</div></div></div></div>`);
-      body = `<div class="ko-tree">${cols.join('')}</div>`;
-    } else body = `<div class="ko-list">${Array.from({ length: count(tab) }, (_, i) => match(tab, i)).join('')}</div>`;
-    return `<div class="ko">${head}${tabs}${body}</div>`;
+      const tag = o.admin ? 'button' : 'div';
+      const label = `${RN[r]}${r === ROUNDS - 1 ? '' : ' match ' + (i + 1)}: ${a ? '@' + a : 'open'} vs ${bb ? '@' + bb : 'open'}${(sa || sb) ? ', ' + sa + ' to ' + sb : ''}`;
+      boxes += `<${tag}${o.admin ? ' type="button"' : ''} class="ko-b${r === ROUNDS - 1 ? ' fin' : ''}${live ? ' live' : ''}" data-m="${r}|${i}" aria-label="${esc(label)}" style="left:${colX(colOf(r, i))}px;top:${yOf(r, i) - H / 2}px;width:${W}px;height:${H}px">${row(a, sa, 0)}${row(bb, sb, 1)}</${tag}>`;
+    }
+    const trophy = `<svg viewBox="0 0 24 24" fill="none" stroke="#F5C451" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4v3h-4z"/></svg>`;
+    const champBox = `<div class="ko-champ" style="left:${cx}px;top:${chTop}px;width:${W}px;height:${chH}px">${trophy}<div class="cap">Champion</div><b>${champ ? '@' + esc(champ) : 'TBD'}</b></div>`;
+    const canvas = `<div class="ko-canvas" style="width:${CW}px;height:${CH}px;transform:scale(${z})">${cols}<svg class="ko-svg" width="${CW}" height="${CH}" aria-hidden="true">${paths}</svg>${champBox}${boxes}</div>`;
+    const zbar = `<div class="ko-zbar"><button type="button" data-kz="out" aria-label="Zoom out">−</button><button type="button" data-kz="fit" aria-label="Show the whole bracket">Fit</button><button type="button" data-kz="in" aria-label="Zoom in">+</button></div>`;
+    const key = `<div class="ko-key"><span>Scores are battle wins in each series.${o.admin ? ' Tap a match to add a battle win.' : ''}</span>${zbar}</div>`;
+    return `<div class="ko">${head}${key}<div class="ko-bwrap"><div class="ko-scroll"><div class="ko-size" style="width:${Math.ceil(CW * z)}px;height:${Math.ceil(CH * z)}px">${canvas}</div></div></div></div>`;
   }
 
-  root.KO = { SIZE, ROUNDS, RN, TABS, esc, norm, fix, pair, agOf, started, redraw, add, remove, setWin, current, render, whenET, count };
+  /* draw the bracket into el and wire the zoom buttons; o.onMatch(r, i) for taps on a match (owners) */
+  let zoom = null;
+  function mount(el, b, o) {
+    o = o || {};
+    const old = el.querySelector('.ko-scroll'), oz = zoom;
+    const keep = old ? { l: old.scrollLeft, t: old.scrollTop } : null;
+    if (zoom == null) { const w = el.clientWidth || 360; zoom = w >= CW ? 1 : w >= 900 ? Math.max(0.6, (w - 4) / CW) : 0.8; }
+    el.innerHTML = render(b, Object.assign({}, o, { zoom }));
+    const sc = el.querySelector('.ko-scroll');
+    if (keep && sc) { const k = oz ? zoom / oz : 1; sc.scrollLeft = keep.l * k; sc.scrollTop = keep.t * k; }
+    el.querySelectorAll('[data-kz]').forEach(x => x.onclick = () => {
+      const m = x.dataset.kz, wrapW = (sc && sc.clientWidth) || el.clientWidth || 360;
+      zoom = m === 'in' ? Math.min(1.5, zoom + 0.15) : m === 'out' ? Math.max(0.2, zoom - 0.15) : Math.max(0.2, Math.min(1, (wrapW - 2) / CW));
+      mount(el, b, o);
+    });
+    if (o.onMatch) el.querySelectorAll('button[data-m]').forEach(x => x.onclick = () => { const [r, i] = x.dataset.m.split('|'); o.onMatch(+r, +i); });
+  }
+
+  root.KO = { SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, score, render, mount, whenET, count };
 })(typeof window !== 'undefined' ? window : globalThis);
