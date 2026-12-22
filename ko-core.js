@@ -77,12 +77,52 @@
     if (!started(st) && !st.locked) redraw(st); else settle(st);
     return out;
   }
+  /* drop these creators' battle wins everywhere (after they're moved, swapped or taken out) */
+  const forget = (st, hs) => { for (const key of Object.keys(st.sc)) { const s = st.sc[key]; hs.forEach(h => { delete s[h]; }); if (!Object.keys(s).length) delete st.sc[key]; } };
   function remove(st, h) {
     const k = st.slots.findIndex(x => x && x.h === h);
     if (k < 0) return false;
     st.slots[k] = null;
-    delete st.sc['0-' + (k >> 1)];
+    forget(st, [h]);
     if (!started(st) && !st.locked) redraw(st); else settle(st);
+    return true;
+  }
+  /* owners: swap two first-round spots (either can be open); the two creators start their series fresh */
+  function swap(st, j, k) {
+    if (j === k || !(j >= 0 && j < SIZE && k >= 0 && k < SIZE)) return false;
+    const a = st.slots[j], b = st.slots[k];
+    if (!a && !b) return false;
+    forget(st, [a, b].filter(Boolean).map(p => p.h));
+    st.slots[j] = b || null; st.slots[k] = a || null;
+    settle(st);
+    return true;
+  }
+  /* owners: put a new creator in spot j (whoever was there comes out) */
+  function replace(st, j, h, ag) {
+    h = norm(h);
+    if (!h || !(j >= 0 && j < SIZE)) return false;
+    if (st.slots.some((x, k) => x && x.h === h && k !== j)) return false;
+    const old = st.slots[j];
+    if (old) forget(st, [old.h]);
+    st.slots[j] = { h, ag: String(ag || (old && old.ag) || '').trim() || 'Other' };
+    settle(st);
+    return true;
+  }
+  /* owners: decide a series by hand (h moves on) or clear it (h = null) */
+  function setWin(st, r, i, h) {
+    settle(st);
+    const [a, b] = pair(st, r, i), key = r + '-' + i, old = st.win[key];
+    if (!h) { if (!st.sc[key]) return false; delete st.sc[key]; settle(st); return true; }
+    if (!a || !b || (h !== a && h !== b) || old === h) return false;
+    const o = h === a ? b : a, ow = Math.min((st.sc[key] || {})[o] || 0, NEED(r) - 1);
+    st.sc[key] = { [h]: NEED(r) };
+    if (ow) st.sc[key][o] = ow;
+    /* the old winner's later-round results no longer count */
+    if (old) for (let rr = r + 1; rr < ROUNDS; rr++) for (let ii = 0; ii < count(rr); ii++) {
+      const s2 = st.sc[rr + '-' + ii];
+      if (s2 && s2[old] != null) { delete s2[old]; if (!Object.keys(s2).length) delete st.sc[rr + '-' + ii]; }
+    }
+    settle(st);
     return true;
   }
   /* add (d = 1) or take away (d = -1) a battle win in a series */
@@ -200,7 +240,7 @@ button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
     const champBox = `<div class="ko-champ" style="left:${cx}px;top:${chTop}px;width:${W}px;height:${chH}px">${trophy}<div class="cap">Champion</div><b>${champ ? '@' + esc(champ) : 'TBD'}</b></div>`;
     const canvas = `<div class="ko-canvas" style="width:${CW}px;height:${CH}px;transform:scale(${z})">${cols}<svg class="ko-svg" width="${CW}" height="${CH}" aria-hidden="true">${paths}</svg>${champBox}${boxes}</div>`;
     const zbar = `<div class="ko-zbar"><button type="button" data-kz="out" aria-label="Zoom out">−</button><button type="button" data-kz="fit" aria-label="Show the whole bracket">Fit</button><button type="button" data-kz="in" aria-label="Zoom in">+</button></div>`;
-    const key = `<div class="ko-key"><span>Scores are battle wins in each series.${o.admin ? ' Tap a match to add a battle win.' : ''}</span>${zbar}</div>`;
+    const key = `<div class="ko-key"><span>Scores are battle wins in each series.${o.admin ? ' Tap any match to score it, put someone through or move creators.' : ''}</span>${zbar}</div>`;
     return `<div class="ko">${head}${key}<div class="ko-bwrap"><div class="ko-scroll"><div class="ko-size" style="width:${Math.ceil(CW * z)}px;height:${Math.ceil(CH * z)}px">${canvas}</div></div></div></div>`;
   }
 
@@ -222,5 +262,5 @@ button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
     if (o.onMatch) el.querySelectorAll('button[data-m]').forEach(x => x.onclick = () => { const [r, i] = x.dataset.m.split('|'); o.onMatch(+r, +i); });
   }
 
-  root.KO = { SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, score, render, mount, whenET, count };
+  root.KO = { SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, swap, replace, setWin, score, render, mount, whenET, count };
 })(typeof window !== 'undefined' ? window : globalThis);
