@@ -5,7 +5,7 @@
   const { sb, $, esc, I, S, go, toast, err, fmt, countHtml, confetti, isStaff, isSupporter, setTitle } = Vz;
   const P = Vz.pages; const ui = Vz.ui = Vz.ui || {};
   const INFO = {
-    'Road to Tulum: Qualifier #1': { pills: ['1v1 battles', '32 creators', '3 agencies', '12 Vizzion spots'], spots: 12, format: 'Single elimination' }
+    'Road to Tulum: Qualifier #1': { pills: ['1v1 battles', '32 creators', '3 agencies', '13 Vizzion spots'], spots: 13, format: 'Single elimination' }
   };
   const ET = (d, o) => new Date(d).toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
   let T = null, at = 0, tick = null;
