@@ -58,14 +58,18 @@
   async function matchSheet(id, r, i) {
     const { data } = await load(id);
     if (!data) return;
+    const autoRows = async () => ((await sb.from('ko_auto_counted').select('winner,battle_at').eq('bracket_id', id).eq('match_key', r + '-' + i).order('battle_at')).data || []);
+    let auto = await autoRows();
     const body = st => {
       const [a, b] = KO.pair(st, r, i), [sa, sb] = KO.scoreOf(st, r, i), w = st.win[r + '-' + i], need = KO.NEED(r);
       const row = (h, s) => h ? `<div class="li" style="gap:10px">${avatar(h, 40)}<div style="flex:1;min-width:0"><div class="t" style="overflow:hidden;text-overflow:ellipsis">@${esc(h)}</div><div class="s">${esc(KO.agOf(st, h))}${w === h ? ' · moves on' : ''}</div></div>
           <div class="row" style="gap:6px;align-items:center"><button class="btn sm" data-d="-1" data-h="${esc(h)}" ${s ? '' : 'disabled'} aria-label="Take a battle win away from @${esc(h)}">−</button><b style="min-width:24px;text-align:center;font-size:22px">${s}</b><button class="btn primary sm" data-d="1" data-h="${esc(h)}" ${w || !a || !b ? 'disabled' : ''} aria-label="Add a battle win for @${esc(h)}">+</button></div></div>`
         : `<div class="li"><div class="s">${r === 0 ? 'Open spot' : 'Waiting on the earlier match'}</div></div>`;
       return `<h3>${KO.RN[r]}${r === KO.ROUNDS - 1 ? '' : ' · match ' + (i + 1)}</h3>
-        <p class="lbl mt">Best of ${KO.BEST(r)}: first to ${need} battle wins moves on. Tap + for whoever won each battle.</p>
+        <p class="lbl mt">Best of ${KO.BEST(r)}: first to ${need} battle wins moves on.</p>
+        <p class="tiny dim mt">${(a && KO.agOf(st, a) === 'Vizzion') || (b && KO.agOf(st, b) === 'Vizzion') ? 'Battles here count by themselves from tik.tools once the tournament starts. Only tap + for a battle that didn\'t show up, or − to fix one.' : 'Neither creator is with Vizzion, so tik.tools can\'t see these battles. Tap + for whoever won each battle.'}</p>
         <div class="mt2">${row(a, sa)}${row(b, sb)}</div>
+        ${auto.length ? `<div class="mt2"><div class="cap">Counted by tik.tools</div>${auto.map(x => `<div class="tiny dim mt">@${esc(x.winner)} won · ${esc(new Date(x.battle_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }))} ET</div>`).join('')}</div>` : ''}
         ${w ? `<p class="lbl mt2" style="color:var(--green)">@${esc(w)} wins the series ${Math.max(sa, sb)}–${Math.min(sa, sb)}.</p>` : ''}
         ${r === 0 && !sa && !sb ? [a, b].filter(Boolean).map(h => `<button class="btn no block mt" data-rm="${esc(h)}">Take @${esc(h)} out of the bracket</button>`).join('') : ''}
         <button class="btn ghost block mt2" data-close>Done</button>`;
@@ -83,6 +87,7 @@
             return after && after !== before ? '@' + after + ' moves on' : '';
           });
           const fresh = ns || KO.fix(((await load(id)).data || {}).state);
+          auto = await autoRows();
           el.innerHTML = body(fresh); wire();
         });
         el.querySelectorAll('[data-rm]').forEach(btn => btn.onclick = () => {
@@ -112,7 +117,7 @@
         ${st.slots.some(x => !x) ? '<button class="btn primary" id="koAdd">Add creators</button>' : ''}
         <button class="btn" id="koLink">Copy public link</button>
         ${KO.started(st) || st.locked ? '' : '<button class="btn ghost" id="koDraw">Redo the draw</button>'}</div>
-        <p class="tiny dim mt">${st.locked ? 'The matchups are seeded, so they stay as they are. ' : ''}Tap a match to add battle wins or take a creator out. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
+        <p class="tiny dim mt">${st.locked ? 'The matchups are seeded, so they stay as they are. ' : ''}Battles with a Vizzion creator are scored by themselves from tik.tools once it starts. Tap a match to add battle wins by hand, fix a score or take a creator out. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
     const add = $('koAdd'); if (add) add.onclick = () => addSheet(id, st);
     const lk = $('koLink'); if (lk) lk.onclick = () => copyText(pub(id), 'Public link copied');
     const dr = $('koDraw'); if (dr) dr.onclick = () => sheet(`<h3>Redo the draw?</h3><p class="lbl mt">Everyone gets new first-round opponents. Matches stay between different agencies where possible.</p><div class="row mt2" style="gap:8px"><button class="btn primary" id="koYes">Redo the draw</button><button class="btn ghost" data-close>Cancel</button></div>`, (el, close) => {
