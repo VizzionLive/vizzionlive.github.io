@@ -300,18 +300,17 @@ async function openNotifs() {
 
 /* ---------- nav + routing ---------- */
 const NAV = [
-  ['Overview', [['home', 'Home', 'home'], ['livefest', 'LIVE Fest', 'fest'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'Announcements', 'mega']]],
-  ['Supporters', [['supporters', 'Supporters', 'heart'], ['gifters', 'Top Gifters', 'crown']]],
-  ['Messages', [['messages', 'Messages', 'chat', 'msg'], ['coach', 'Vizzion Coach', 'bolt', 'new']]],
-  ['Performance', [['performance', 'Performance', 'chart'], ['goals', 'Goals', 'target', 'new'], ['recaps', 'LIVE Recaps', 'live', 'new'], ['rankings', 'Daily Rankings', 'crown', 'new'], ['board', 'Leaderboard', 'trophy'], ['tiers', 'Tiers', 'star']]],
-  ['Compete', [['battles', 'Battles', 'battle'], ['tournaments', 'Tournaments', 'cup'], ['tulum', 'Road to Tulum', 'target', 'new'], ['gallery', 'Gift Gallery', 'gift', 'new']]],
-  ['Rewards', [['achievements', 'Achievements', 'medal'], ['rewards', 'Rewards', 'gift'], ['refer', 'Refer & Earn', 'link']]],
-  ['Help', [['learn', 'Training', 'book', 'new'], ['room', 'Training room', 'users', 'new'], ['guides', 'LIVE Guides', 'book'], ['support', 'Support', 'help'], ['account', 'Account', 'gear']]]
-];
+    ['', [['home', 'Home', 'home'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['board', 'Leaderboard', 'trophy']]],
+    ['', [['compete', 'Compete', 'cup'], ['mystats', 'My stats', 'chart'], ['rewardhub', 'Rewards', 'gift'], ['fans', 'Fans', 'heart'], ['learnhub', 'Learn', 'book']]],
+    ['', [['announcements', 'Announcements', 'mega'], ['support', 'Support', 'help']]]
+  ];
 const FAN_NAV = () => [[S.teamName || 'Fan club', [['fan', 'Home', 'home'], ['fanchat', S.teamName ? S.teamName + ' chat' : 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
-const TITLES = { room: 'Training room', alerts: 'Creator alerts', notinapp: 'Not in the app', gallery: 'Gift Gallery', goals: 'Goals', learn: 'Training', livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', mrewards: 'Rewards & challenges', focus: 'Rank-up & focus', incremental: 'Incremental', recruits: 'Recruiting goal', flags: 'Owner flags', coins: 'Creator coins', profile: 'Profile', editprofile: 'Edit profile', scout: 'Scout', pipeline: 'Pipeline', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
-const ROOTS = ['home', 'messages', 'tasks', 'battles', 'you', 'fan', 'fanchat'];
-function navItems() { const n = isSupporter() ? FAN_NAV() : NAV.slice(); if (isStaff()) n.push(['Staff', [['hq', 'Manager HQ', 'rocket', 'new'], ['alerts', 'Creator alerts', 'bolt', 'new'], ['notinapp', 'Not in the app', 'user', 'new'], ['goals', 'Creator goals', 'target', 'new'], ['learn', 'Training', 'book', 'new'], ['room', 'Training room', 'users', 'new'], ['mrewards', 'Rewards & challenges', 'gift', 'new'], ['focus', 'Rank-up & focus', 'target', 'new'], ['incremental', 'Incremental', 'chart', 'new'], ['recruits', 'Recruiting goal', 'rocket', 'new'], ...(isAdmin() ? [['flags', 'Owner flags', 'shield', 'new'], ['coins', 'Creator coins', 'coin', 'new']] : []), ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['scout', 'Scout', 'target', 'new'], ['pipeline', 'Pipeline', 'link'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
+const TITLES = { compete: 'Compete', mystats: 'My stats', rewardhub: 'Rewards', fans: 'Fans', learnhub: 'Learn', tools: 'Manager tools', tulum: 'Road to Tulum', room: 'Training room', alerts: 'Creator alerts', notinapp: 'Not in the app', gallery: 'Gift Gallery', goals: 'Goals', learn: 'Training', livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', mrewards: 'Rewards & challenges', focus: 'Rank-up & focus', incremental: 'Incremental', recruits: 'Recruiting goal', flags: 'Owner flags', coins: 'Creator coins', profile: 'Profile', editprofile: 'Edit profile', scout: 'Scout', pipeline: 'Pipeline', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
+const ROOTS = ['home', 'messages', 'tasks', 'compete', 'you', 'fan', 'fanchat'];
+/* the menu item a page sits under, so it stays lit */
+const PARENT = { battles: 'compete', tournaments: 'compete', tulum: 'compete', gallery: 'compete', livefest: 'compete', rankings: 'compete', bracket: 'compete', performance: 'mystats', goals: 'mystats', recaps: 'mystats', rewards: 'rewardhub', points: 'rewardhub', achievements: 'rewardhub', tiers: 'rewardhub', refer: 'rewardhub', supporters: 'fans', gifters: 'fans', learn: 'learnhub', room: 'learnhub', guides: 'learnhub', coach: 'learnhub', alerts: 'tools', notinapp: 'tools', mrewards: 'tools', focus: 'tools', incremental: 'tools', recruits: 'tools', flags: 'tools', coins: 'tools', scout: 'tools', pipeline: 'tools', creator: 'team' };
+const parentOf = n => (isStaff() && n === 'goals') ? 'tools' : PARENT[n];
+function navItems() { const n = isSupporter() ? FAN_NAV() : NAV.slice(); if (isStaff()) n.push(['Manage', [['hq', 'Manager HQ', 'rocket'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['tools', 'Manager tools', 'bolt'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
 /* the name a creator gives their supporter team, shown instead of "fan club" */
 async function loadTeamName() {
   const cid = S.me.role === 'supporter' ? S.me.supporting : S.me.role === 'creator' ? S.me.id : null;
@@ -320,9 +319,9 @@ async function loadTeamName() {
   TITLES.fan = S.teamName || 'Fan club'; TITLES.fanchat = S.teamName ? S.teamName + ' chat' : 'Fan chat';
 }
 function buildNav() {
-  const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['battles', 'Battles', 'battle'], ['gallery', 'Gallery', 'gift'], ['you', 'You', 'me']];
+  const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['compete', 'Compete', 'cup'], ['tasks', 'Tasks', 'tasks'], ['messages', 'Messages', 'chat', 'msg'], ['you', 'You', 'me']];
   $('tabs').innerHTML = tabs.map(([k, l, ic, b]) => `<button data-go="${k}" aria-label="${l}">${ic === 'me' ? avatar(S.me.tiktok_handle, 24) : I[ic]}<span>${l}</span>${b ? '<i class="dot hide" data-badge="messages"></i>' : ''}</button>`).join('');
-  $('sideNav').innerHTML = navItems().map(([h, items]) => `<h5>${h.toUpperCase()}</h5>` + items.map(([k, l, ic, x]) => `<button class="nav" data-go="${k}">${I[ic]}<span>${l}</span>${x === 'msg' ? '<i class="cnt hide" data-badge="messages"></i>' : x === 'new' ? '<i class="new">NEW</i>' : ''}</button>`).join('')).join('');
+  $('sideNav').innerHTML = navItems().map(([h, items], gi) => (h ? `<h5>${esc(h)}</h5>` : gi ? '<hr class="side-sep">' : '') + items.map(([k, l, ic, x]) => `<button class="nav" data-go="${k}">${I[ic] || ''}<span>${l}</span>${x === 'msg' ? '<i class="cnt hide" data-badge="messages"></i>' : ''}</button>`).join('')).join('');
   $('sideMe').innerHTML = `${avatar(S.me.tiktok_handle, 40)}<div style="flex:1;text-align:left;min-width:0"><div class="t">@${esc(S.me.tiktok_handle)}</div><div class="s">${esc(S.me.role)}</div></div><span class="muted">${I.gear}</span>`;
   $('meBtn').innerHTML = avatar(S.me.tiktok_handle, 38);
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -349,9 +348,9 @@ function go(route, fromHash) {
   S.onMessage = null; S.route = route;
   if (!fromHash) { try { history.pushState(null, '', '#' + route); } catch (e) {} } else { try { history.replaceState(null, '', '#' + route); } catch (e) {} }
   openSide(false);
-  const tabKey = name === 'chat' ? (arg.startsWith('fans:') && isSupporter() ? 'fanchat' : 'messages') : ['account', 'more'].includes(name) ? 'you' : name;
+  const tabKey = name === 'chat' ? (arg.startsWith('fans:') && isSupporter() ? 'fanchat' : 'messages') : ['account', 'more'].includes(name) ? 'you' : (parentOf(name) === 'compete' ? 'compete' : name);
   document.querySelectorAll('.tabs [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tabKey));
-  document.querySelectorAll('.side [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === route || (b.dataset.go === name && !route.includes('/')) || (name === 'chat' && b.dataset.go === 'messages' && arg !== 'global')));
+  document.querySelectorAll('.side [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === route || (b.dataset.go === name && !route.includes('/')) || (name === 'chat' && b.dataset.go === 'messages' && arg !== 'global') || b.dataset.go === parentOf(name)));
   const root = ROOTS.includes(name);
   $('brand').classList.toggle('hide', name !== 'home' && name !== 'fan');
   $('ptitle').classList.toggle('hide', name === 'home' || name === 'fan');
