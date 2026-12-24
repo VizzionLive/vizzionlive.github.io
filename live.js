@@ -357,6 +357,29 @@ let lbMode = 'month', lbMetric = 'd', lbTier = 'All', lbAll = false;
 const isCoOwner = () => !!(S.me && (Vz.ui.coOwners || {})[S.me.id]);
 const segModes = () => isCoOwner() ? [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last mo.'], ['b7', '7–7 PM']] : [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['last', 'Last month']];
 let obDay = null;
+/* every day of the month at a glance; tap one to see its creators */
+function monthCard(days, b, add, lab) {
+  if (!Array.isArray(days) || !days.length) return '';
+  const first = days[0].day, mName = new Date(first + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const done = days.filter(d => d.source !== 'live'), tot = days.reduce((t, d) => t + Number(d.total || 0), 0);
+  const avg = done.length ? done.reduce((t, d) => t + Number(d.total || 0), 0) / done.length : 0;
+  const best = days.reduce((m, d) => Number(d.total) > Number(m.total || 0) ? d : m, {});
+  const prevEnd = add(first, -1), nextStart = new Date(Date.parse(first + 'T00:00:00Z') + 32 * 864e5).toISOString().slice(0, 8) + '01';
+  const nextEnd = add(new Date(Date.parse(nextStart + 'T00:00:00Z') + 32 * 864e5).toISOString().slice(0, 8) + '01', -1);
+  const hasNext = nextStart <= b.today, nextPick = nextEnd >= b.today ? 'today' : nextEnd;
+  const pm = new Date(prevEnd + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), nm = new Date(nextStart + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+  const tile = d => { const dt = new Date(d.day + 'T12:00:00Z'), n = Number(d.total || 0); return `<button class="od-t${d.day === b.day ? ' on' : ''}${d.day === best.day && n ? ' top' : ''}${d.source === 'live' ? ' live' : ''}${n ? '' : ' zero'}" data-od="${d.day === b.today ? 'today' : d.day}"><span>${dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })} ${dt.getUTCDate()}</span><b>${n ? short(n) : '0'}</b></button>`; };
+  return `<div class="card">
+      <div class="od-mon"><button class="btn sm" data-od="${prevEnd}">‹ ${pm}</button><div style="text-align:center"><div class="lbl">Every day this month</div><div style="font:700 17px var(--hd)">${esc(mName)}</div></div>${hasNext ? `<button class="btn sm" data-od="${nextPick}">${nm} ›</button>` : '<span style="width:64px"></span>'}</div>
+      <div class="g3 mt" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
+        <div><div class="lbl">Month total</div><div style="font:800 19px var(--hd)">${short(tot)}</div></div>
+        <div><div class="lbl">Daily average</div><div style="font:800 19px var(--hd)">${short(Math.round(avg))}</div></div>
+        <div><div class="lbl">Best day</div><div style="font:800 19px var(--hd)">${best.day ? new Date(best.day + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '–'}</div></div>
+      </div>
+      <div class="od-grid">${days.slice().reverse().map(tile).join('')}</div>
+      <p class="tiny dim mt">Each day runs 7 PM to 7 PM ET, the same as Backstage. Tap a day to see every creator.</p>
+    </div>`;
+}
 async function ownerBoard() {
   if (!isCoOwner()) { lbMode = 'today'; return P.board(); }
   clearInterval(lbTick);
@@ -365,10 +388,10 @@ async function ownerBoard() {
   v.innerHTML = `<div class="fade">${seg}<div class="empty">Loading…</div></div>`;
   const wire = () => {
     v.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { lbMode = x.dataset.m; P.board(); });
-    v.querySelectorAll('[data-od]').forEach(x => x.onclick = () => { obDay = x.dataset.od === 'today' ? null : x.dataset.od; ownerBoard(); });
+    v.querySelectorAll('[data-od]').forEach(x => x.onclick = async () => { obDay = x.dataset.od === 'today' ? null : x.dataset.od; const tileTap = x.classList.contains('od-t'); await ownerBoard(); if (tileTap) { const d = $('odDay'); d && d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
     v.querySelectorAll('[data-h]').forEach(x => x.onclick = () => go('profile/' + x.dataset.h));
   };
-  const { data: b, error } = await sb.rpc('owner_daily_board', { p_day: obDay });
+  const [{ data: b, error }, md] = await Promise.all([sb.rpc('owner_daily_board', { p_day: obDay }), sb.rpc('owner_month_days', { p_month: obDay })]);
   if (!String(S.route || '').startsWith('board') || lbMode !== 'b7') return;
   if (error) { v.innerHTML = `<div class="fade">${seg}<div class="card">${empty('help', 'Could not load', esc(error.message))}</div></div>`; return wire(); }
   const rows = b.rows || [], total = rows.reduce((t, r) => t + Number(r.diamonds || 0), 0), G = b.groups || {};
@@ -377,7 +400,8 @@ async function ownerBoard() {
   const isToday = b.day === b.today;
   const src = { backstage: 'Final numbers from Backstage.', live: 'Live, updates every 2 min. Final numbers come from Backstage a day or so later.', snapshot: 'From the 7 PM snapshots. Final numbers come from Backstage a day or so later.', estimate: 'Estimate from LIVE tracking (streams count on the day they started) until Backstage has the final numbers.' }[b.source] || '';
   v.innerHTML = `<div class="fade">${seg}
-    <div class="card">
+    ${monthCard(md && md.data, b, add, lab)}
+    <div class="card" id="odDay">
       <div class="row between" style="gap:10px"><div><div class="lbl">Backstage day · only you two can see this</div><div style="font:700 17px var(--hd)">${lab(add(b.day, -1))} 7 PM → ${lab(b.day)} 7 PM ET</div></div>
         <span class="chip ${b.source === 'backstage' ? 'green' : 'gold'}">${b.source === 'backstage' ? 'Final' : isToday ? 'Live' : 'Estimate'}</span></div>
       <div class="row between mt" style="gap:8px"><button class="btn sm" data-od="${add(b.day, -1)}">‹ ${lab(add(b.day, -1))}</button>${isToday ? '' : `<button class="btn sm" data-od="today">Today</button><button class="btn sm" data-od="${add(b.day, 1)}">${lab(add(b.day, 1))} ›</button>`}</div>
