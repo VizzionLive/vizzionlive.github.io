@@ -159,7 +159,7 @@
 .od-t span{font-size:11.5px;color:var(--mute);font-weight:600}
 .od-t b{font:800 15px var(--hd)}
 .od-t.on{border-color:var(--blue);background:rgba(61,139,255,.16)}
-.od-t.top b{color:#F5C451}
+.od-t.best b{color:#F5C451}
 .od-t.live span::after{content:" · live";color:#FF5C8A}
 .od-t.zero b{color:var(--dim)}
 .od-mon{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -173,11 +173,10 @@
 .season-chip{margin:0 8px 10px;padding:8px 12px;border-radius:12px;font-size:13px;font-weight:650;text-align:center}
 .xmas .season-chip{background:linear-gradient(90deg,rgba(220,38,60,.18),rgba(34,160,90,.18));border:1px solid rgba(255,120,130,.28);color:#FFE3E6}
 .nye .season-chip{background:linear-gradient(90deg,rgba(245,196,81,.2),rgba(245,196,81,.06));border:1px solid rgba(245,196,81,.4);color:#FFE7A8}
-.xmas .top::after,.nye .top::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;pointer-events:none;background-size:34px 8px;background-repeat:repeat-x;animation:lights 2.4s steps(2) infinite}
-.xmas .top::after{background-image:radial-gradient(circle at 5px 4px,#FF4D5E 2.4px,transparent 3px),radial-gradient(circle at 16px 4px,#3DDC84 2.4px,transparent 3px),radial-gradient(circle at 27px 4px,#FFD15C 2.4px,transparent 3px)}
-.nye .top::after{background-image:radial-gradient(circle at 5px 4px,#FFD15C 2.2px,transparent 3px),radial-gradient(circle at 16px 4px,#F2F4FF 2.2px,transparent 3px),radial-gradient(circle at 27px 4px,#FFB547 2.2px,transparent 3px)}
+.xmas header.top::after,.nye header.top::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;pointer-events:none;background-size:34px 8px;background-repeat:repeat-x;animation:lights 2.4s steps(2) infinite}
+.xmas header.top::after{background-image:radial-gradient(circle at 5px 4px,#FF4D5E 2.4px,transparent 3px),radial-gradient(circle at 16px 4px,#3DDC84 2.4px,transparent 3px),radial-gradient(circle at 27px 4px,#FFD15C 2.4px,transparent 3px)}
+.nye header.top::after{background-image:radial-gradient(circle at 5px 4px,#FFD15C 2.2px,transparent 3px),radial-gradient(circle at 16px 4px,#F2F4FF 2.2px,transparent 3px),radial-gradient(circle at 27px 4px,#FFB547 2.2px,transparent 3px)}
 @keyframes lights{50%{filter:brightness(1.7) saturate(1.3);opacity:.75}}
-.xmas .top,.nye .top{position:sticky}
 .xmas .side{background:linear-gradient(180deg,#121A1A 0%,#0B1022 34%,#070A14)}
 .xmas .side .nav.on{background:rgba(220,38,60,.16)}
 .xmas .side .nav.on svg{color:#FF7A86}
@@ -188,7 +187,7 @@ body.xmas::before{background:radial-gradient(closest-side,rgba(220,38,60,.16),rg
 body.nye::before{background:radial-gradient(closest-side,rgba(245,196,81,.18),rgba(245,196,81,0))}
 .xmas .tabs button.on svg{color:#FF7A86}
 .nye .tabs button.on svg{color:#F5C451}
-@media(prefers-reduced-motion:reduce){#season i,.xmas .top::after,.nye .top::after{animation:none}#season{display:none}}
+@media(prefers-reduced-motion:reduce){#season i,.xmas header.top::after,.nye header.top::after{animation:none}#season{display:none}}
 #odDay{scroll-margin-top:84px}
 `;
   document.head.appendChild(st);
