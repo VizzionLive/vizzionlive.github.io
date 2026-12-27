@@ -23,19 +23,34 @@
 <body>
 <main class="cup">
   <div class="cup-top"><img src="icon.png" alt=""><div><b>VIZZION</b><span>Tournament bracket</span></div></div>
+  <div class="card hide" id="who"><h3>Who are you battling?</h3><select class="inp mt" id="whoS" aria-label="Pick your username"></select></div>
+  <div id="mine"></div>
   <div id="root"><div class="card"><div class="lbl">Loading the bracket…</div></div></div>
   <p class="cup-foot">Updates by itself. Hosted by Vizzion Live.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="ko-core.js?v=4"></script>
+<script src="ko-core.js?v=5"></script>
 <script>
 (function () {
   const sb = window.supabase.createClient('https://gbinxmdedzpvmxftlses.supabase.co', 'sb_publishable_RWnMQiXM7Lm6eqsRbn-ARg_NXuXhh7G', { auth: { persistSession: false, autoRefreshToken: false } });
   const id = +(new URLSearchParams(location.search).get('id') || 0);
   const root = document.getElementById('root');
   let b = null;
+  const who = document.getElementById('who'), sel = document.getElementById('whoS'), box = document.getElementById('mine');
+  let me = KO.norm(new URLSearchParams(location.search).get('me') || '');
+  try { me = me || localStorage.getItem('ko_me') || ''; } catch (e) {}
+  function mine() {
+    const names = KO.fix(b.state).slots.filter(Boolean).map(p => p.h).sort((x, y) => x.replace(/^[^a-z0-9]+/, '').localeCompare(y.replace(/^[^a-z0-9]+/, '')));
+    if (!names.includes(me)) me = '';
+    sel.innerHTML = '<option value="">Pick your username</option>' + names.map(h => `<option value="${KO.esc(h)}"${h === me ? ' selected' : ''}>@${KO.esc(h)}</option>`).join('');
+    who.classList.remove('hide');
+    box.innerHTML = me ? KO.mine(b, { me, more: false }) : '';
+    KO.wireMine(box);
+  }
+  sel.onchange = () => { me = sel.value; try { localStorage.setItem('ko_me', me); } catch (e) {} mine(); };
   function draw() {
     KO.mount(root, b, {});
+    mine();
     document.title = b.name + ' · bracket';
   }
   async function load() {
