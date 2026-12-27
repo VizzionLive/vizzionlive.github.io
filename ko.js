@@ -68,7 +68,7 @@
         : `<div class="li"><div class="s">${r === 0 ? 'Open spot' : 'Waiting on the earlier match: open it and put someone through'}</div></div>${r === 0 ? `<div class="row" style="margin:2px 0 8px"><button class="btn sm ghost" data-mv="${j}">Fill this spot</button></div>` : ''}`;
       return `<h3>${KO.RN[r]}${r === KO.ROUNDS - 1 ? '' : ' · match ' + (i + 1)}</h3>
         <p class="lbl mt">Best of ${KO.BEST(r)}: first to ${need} battle wins moves on.</p>
-        <p class="tiny dim mt">${(a && KO.agOf(st, a) === 'Vizzion') || (b && KO.agOf(st, b) === 'Vizzion') ? 'Battles here count by themselves from tik.tools once the tournament starts. Only tap + for a battle that didn\'t show up, or − to fix one.' : 'Neither creator is with Vizzion, so tik.tools can\'t see these battles. Tap + for whoever won each battle.'}</p>
+        <p class="tiny dim mt">Battles count by themselves once the tournament starts, usually within 2 to 3 minutes. Only tap + for a battle that didn\'t show up, or − to fix one.</p>
         <div class="mt2">${row(a, sa, 2 * i)}${row(b, sb, 2 * i + 1)}</div>
         ${auto.length ? `<div class="mt2"><div class="cap">Counted by tik.tools</div>${auto.map(x => `<div class="tiny dim mt">@${esc(x.winner)} won · ${esc(new Date(x.battle_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }))} ET</div>`).join('')}</div>` : ''}
         ${w ? `<p class="lbl mt2" style="color:var(--green)">@${esc(w)} wins the series ${Math.max(sa, sb)}–${Math.min(sa, sb)}.</p>` : ''}
@@ -181,7 +181,7 @@
         <button class="btn" id="koMove">Move creators</button>
         <button class="btn" id="koLink">Copy public link</button>
         ${KO.started(st) || st.locked ? '' : '<button class="btn ghost" id="koDraw">Redo the draw</button>'}</div>
-        <p class="tiny dim mt">${st.locked ? 'The matchups are seeded, so they stay as they are. ' : ''}Battles with a Vizzion creator are scored by themselves from tik.tools once it starts. Tap any match to add or fix battle wins, put someone through to the next round, clear a series, or move, swap, replace or take out a creator. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
+        <p class="tiny dim mt">${st.locked ? 'The matchups are seeded, so they stay as they are. ' : ''}Every battle is scored by itself from tik.tools once it starts. Tap any match to add or fix battle wins, put someone through to the next round, clear a series, or move, swap, replace or take out a creator. The public link shows only this bracket, no app, and anyone can open it without signing in.</p></div>` : '';
     const add = $('koAdd'); if (add) add.onclick = () => addSheet(id, st);
     const mv = $('koMove'); if (mv) mv.onclick = () => pickSheet(id, st);
     const lk = $('koLink'); if (lk) lk.onclick = () => copyText(pub(id), 'Public link copied');
