@@ -164,6 +164,17 @@
     if (typeof document === 'undefined' || document.getElementById('ko-css2')) return;
     const s = document.createElement('style'); s.id = 'ko-css2';
     s.textContent = `
+.kom{border-color:rgba(245,196,81,.45);background:radial-gradient(120% 90% at 50% 0,rgba(245,196,81,.13),rgba(5,7,15,0) 60%),linear-gradient(180deg,rgba(17,24,48,.8),rgba(12,17,32,.95))}
+.kom-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.kom-top .cap{color:#F5C451}
+.kom h3{font-size:20px;line-height:1.25;margin-top:6px}
+.kom-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:16px 0}
+.kom-p{display:grid;justify-items:center;gap:6px;text-align:center;min-width:0}
+.kom-p b{font-size:14.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kom-p small{font-size:12px;color:var(--mute,#8E9BB8)}
+.kom-m{text-align:center;font:800 24px var(--hd,'Space Grotesk',Inter,sans-serif);color:#F5C451;white-space:nowrap}
+.kom-av{display:grid;place-items:center;border-radius:50%;background:rgba(61,139,255,.22);color:#fff;font-weight:800}
+.kom-nx{margin-top:16px;padding-top:14px;border-top:1px solid var(--line,rgba(125,180,255,.14))}.kom-nx>b{font-size:15px}
+.kom-r{display:flex;align-items:center;gap:10px;padding:8px 0}.kom-r>*{flex:none}.kom-r>.kom-t{flex:1;min-width:0}.kom-r b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kom-r small{font-size:12px;color:var(--mute,#8E9BB8)}
+.kom .btn{text-decoration:none}
 .ko-head h2{font-size:24px;margin-top:6px;line-height:1.15}
 .ko-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .ko-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c)}
@@ -262,5 +273,50 @@ button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
     if (o.onMatch) el.querySelectorAll('button[data-m]').forEach(x => x.onclick = () => { const [r, i] = x.dataset.m.split('|'); o.onMatch(+r, +i); });
   }
 
-  root.KO = { SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, swap, replace, setWin, score, render, mount, whenET, count };
+  /* ---------- one creator's own matchup: who they battle now and who's next ---------- */
+  /* everyone who can still come out of a match */
+  const cand = (st, r, i) => { const w = st.win[r + '-' + i]; if (w) return [w]; const p = pair(st, r, i); if (r === 0) return p.filter(Boolean); return [0, 1].flatMap(k => p[k] ? [p[k]] : cand(st, r - 1, 2 * i + k)); };
+  /* where h is right now: { r, i, foe, foes, next, out, champ } or null when h isn't in the bracket */
+  function path(st, h) {
+    h = norm(h); settle(st);
+    const k = st.slots.findIndex(x => x && x.h === h);
+    if (k < 0) return null;
+    let r = 0, i = k >> 1;
+    while (st.win[r + '-' + i] === h) { if (r === ROUNDS - 1) return { r, i, champ: true }; r++; i >>= 1; }
+    const w = st.win[r + '-' + i], p = pair(st, r, i), foe = p[0] === h ? p[1] : p[0];
+    if (w) return { r, i, out: true, foe: w };
+    const side = r === 0 ? 0 : (p[0] === h ? 2 * i + 1 : 2 * i);
+    return { r, i, foe, foes: foe || r === 0 ? [] : cand(st, r - 1, side), next: r < ROUNDS - 1 ? cand(st, r, i ^ 1) : null };
+  }
+  const tt = h => 'https://www.tiktok.com/@' + encodeURIComponent(h);
+  const went = h => { try { return !!localStorage.getItem('ko_f_' + h); } catch (e) { return false; } };
+  /* o = { me, avatar(handle, size), you, more } -> html, or '' when they aren't in it */
+  function mine(b, o) {
+    const st = fix(b.state), h = norm(o.me), p = path(st, h);
+    if (!p) return '';
+    css();
+    const av = o.avatar || ((x, n) => `<span class="kom-av" style="width:${n}px;height:${n}px;font-size:${Math.round(n * 0.36)}px">${esc(x.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase())}</span>`);
+    const you = o.you !== false, start = b.starts_at ? new Date(b.starts_at) : null, before = start && Date.now() < start.getTime();
+    const etDay = d => d.toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+    const when = !before ? 'On now' : etDay(start) === etDay(new Date()) ? 'Tonight · ' + whenET(start).split(' · ')[1] : whenET(start);
+    const row = x => `<div class="kom-r">${av(x, 36)}<span class="kom-t"><b>@${esc(x)}</b><small>${esc(agOf(st, x))}</small></span><a class="btn sm" href="${tt(x)}" target="_blank" rel="noopener" data-kf="${esc(x)}">${went(x) ? 'Open TikTok' : 'Follow'}</a></div>`;
+    const list = a => a.slice(0, 4).map(row).join('') + (a.length > 4 ? `<div class="lbl">and ${a.length - 4} more</div>` : '');
+    const shell = (tag, title, body) => `<div class="card kom" id="koMine"><div class="kom-top"><div class="cap">${esc(b.name)}</div><span class="chip">${esc(tag)}</span></div><h3>${title}</h3>${body}${o.more === false ? '' : '<button class="btn ghost block mt" type="button" data-kb>See the full bracket</button>'}</div>`;
+    if (p.champ) return shell('Champion', you ? 'You won the whole tournament!' : '@' + esc(h) + ' won the whole tournament!', '');
+    if (p.out) { const [x, y] = scoreOf(st, p.r, p.i); return shell('Final', `@${esc(p.foe)} won your ${RN[p.r]} series ${Math.max(x, y)}–${Math.min(x, y)}`, '<p class="lbl mt">Good run. Thanks for battling tonight.</p>'); }
+    const nextHtml = p.next === null ? '<div class="kom-nx"><b>Win this one and you\'re the champion</b></div>'
+      : p.next.length ? `<div class="kom-nx"><b>${p.next.length === 1 ? 'If you win, you face' : p.next.length === 2 ? 'If you win, you face the winner of' : 'If you win, you face one of'}</b>${list(p.next)}</div>` : '';
+    if (!p.foe) return shell(RN[p.r], p.r === 0 ? 'Your opponent is coming soon' : `You're through to the ${RN[p.r]}!`, p.foes.length ? `<div class="kom-nx"><b>${p.foes.length === 2 ? 'You face the winner of' : 'You face one of'}</b>${list(p.foes)}</div>` : '');
+    const [x, y] = scoreOf(st, p.r, p.i), mineFirst = pair(st, p.r, p.i)[0] === h, a = mineFirst ? x : y, c = mineFirst ? y : x;
+    return shell(when, `You're battling @${esc(p.foe)}`, `<div class="lbl" style="margin-top:4px">${RN[p.r]} · first to ${NEED(p.r)} battle wins moves on</div>
+      <div class="kom-vs"><div class="kom-p">${av(h, 60)}<b>@${esc(h)}</b><small>You</small></div><div class="kom-m">${before && !a && !c ? 'VS' : a + ' – ' + c}</div><div class="kom-p">${av(p.foe, 60)}<b>@${esc(p.foe)}</b><small>${esc(agOf(st, p.foe))}</small></div></div>
+      <a class="btn primary block" href="${tt(p.foe)}" target="_blank" rel="noopener" data-kf="${esc(p.foe)}">${went(p.foe) ? 'Open' : 'Follow'} @${esc(p.foe)} on TikTok</a>${nextHtml}`);
+  }
+  /* remember who they already opened, so the buttons change */
+  function wireMine(el, onBracket) {
+    el.querySelectorAll('[data-kf]').forEach(a => a.addEventListener('click', () => { try { localStorage.setItem('ko_f_' + a.dataset.kf, '1'); } catch (e) {} setTimeout(() => { a.textContent = a.classList.contains('block') ? 'Open @' + a.dataset.kf + ' on TikTok' : 'Open TikTok'; }, 400); }));
+    const bk = el.querySelector('[data-kb]'); if (bk && onBracket) bk.onclick = onBracket;
+  }
+
+  root.KO = { path, mine, wireMine, SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, swap, replace, setWin, score, render, mount, whenET, count };
 })(typeof window !== 'undefined' ? window : globalThis);
