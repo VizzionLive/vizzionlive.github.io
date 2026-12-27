@@ -55,7 +55,7 @@ ui.tripCard = (trip, months) => {
 P.home = async () => {
   const [s, f, ann, led, lb, trip, rw] = await Promise.all([
     myStats(true), content('livefest'),
-    sb.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(1),
+    sb.from('announcements').select('*').or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(1),
     sb.from('points_ledger').select('amount,reason,created_at').eq('user_id', S.me.id).gt('amount', 0).order('created_at', { ascending: false }).limit(2),
     sb.from('stats_daily').select('handle,diamonds,live_minutes').eq('day', today()).order('diamonds', { ascending: false }).limit(3),
     content('trip'), sb.from('rewards').select('*').eq('active', true).order('cost'), refreshPoints()]);
@@ -128,7 +128,7 @@ const ROUTES = [['', 'No button'], ['livefest', 'LIVE Fest'], ['tasks', 'Tasks']
 const CO_OWNERS = { 'e29c0631-a2c0-4156-a534-6d8a84eee310': 1, '382c8789-1ee5-4321-9bae-05a45bb88c5f': 1 };
 Vz.ui = Vz.ui || {}; Vz.ui.coOwners = CO_OWNERS;
 P.announcements = async () => {
-  const [{ data }, ppl] = await Promise.all([sb.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(60), people()]);
+  const [{ data }, ppl] = await Promise.all([sb.from('announcements').select('*').or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(60), people()]);
   const list = data || [];
   $('view').innerHTML = `<div class="fade">
     ${isStaff() ? `<button class="btn primary block mb" id="annNew">${I.plus} New announcement</button>` : ''}
