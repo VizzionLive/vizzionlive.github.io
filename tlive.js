@@ -20,17 +20,17 @@
       const [a, b] = KO.pair(st, r, i); if (!a || !b) continue;
       const w = st.win[r + '-' + i], [x, y] = KO.scoreOf(st, r, i);
       const last = (d.battles || []).find(q => (q.h === a && q.o === b) || (q.h === b && q.o === a));
-      const m = { r, i, a, b, x, y, w, last, n: (on(a) ? 1 : 0) + (on(b) ? 1 : 0), ours: ag(a) === OURS || ag(b) === OURS };
+      const m = { r, i, a, b, x, y, w, last, lv: w ? null : KO.nowOn(d, r + '-' + i, a, b), n: (on(a) ? 1 : 0) + (on(b) ? 1 : 0), ours: ag(a) === OURS || ag(b) === OURS };
       (w ? done : open).push(m);
     }
-    open.sort((p, q) => q.n - p.n || (q.ours ? 1 : 0) - (p.ours ? 1 : 0) || p.r - q.r || p.i - q.i);
+    open.sort((p, q) => (q.lv ? 1 : 0) - (p.lv ? 1 : 0) || q.n - p.n || (q.ours ? 1 : 0) - (p.ours ? 1 : 0) || p.r - q.r || p.i - q.i);
     done.reverse();
     const mine = st.slots.filter(p => p && p.ag === OURS).map(p => { const t = KO.path(st, p.h) || {}; return { h: p.h, w: who[p.h] || {}, on: on(p.h), t, foe: t.foe || null, foeOn: t.foe ? on(t.foe) : false }; });
     const still = mine.filter(m => !m.t.out);
     /* most urgent first: the opponent is already LIVE, then a known opponent, then whoever was LIVE longest ago */
     const off = still.filter(m => !m.on).sort((p, q) => (q.foeOn ? 1 : 0) - (p.foeOn ? 1 : 0) || (q.foe ? 1 : 0) - (p.foe ? 1 : 0) || String(p.w.last || '').localeCompare(String(q.w.last || '')));
     const left = st.slots.filter(p => p && !(KO.path(st, p.h) || {}).out);
-    return { st, ag, on, started, open, done, mine, off, ons: still.filter(m => m.on), out: mine.filter(m => m.t.out), left, leftOn: left.filter(p => on(p.h)).length, both: open.filter(m => m.n === 2).length };
+    return { st, ag, on, started, open, done, mine, off, ons: still.filter(m => m.on), out: mine.filter(m => m.t.out), left, leftOn: left.filter(p => on(p.h)).length, both: open.filter(m => m.n === 2).length, bat: open.filter(m => m.lv).length };
   }
 
   const first = m => { const n = String(m.w.name || '').replace(/[^A-Za-z .'-]/g, ' ').trim().split(/\s+/)[0] || ''; return n.length >= 2 && n.length <= 12 ? n[0].toUpperCase() + n.slice(1).toLowerCase() : ''; };
@@ -59,8 +59,9 @@
       <a class="btn sm" href="${watch(m.h)}" target="_blank" rel="noopener">Watch</a></div></div>`;
   }
   function matchCard(m, b) {
-    const who = D.who || {}, side = (h, s) => `<div class="tl-s${m.w ? (m.w === h ? ' w' : ' l') : ''}">${face(h, who[h], b.on(h), 34)}<div class="tl-t"><b>@${esc(h)}</b><small${b.ag(h) === OURS ? ' class="tl-us"' : ''}>${esc(b.ag(h))}</small></div><span class="tl-n">${s}</span></div>`;
-    const chip = m.w ? `<span class="chip green">@${esc(m.w)} moves on</span>` : m.n === 2 ? '<span class="chip red">Both LIVE</span>' : m.n === 1 ? `<span class="chip gold">Waiting on @${esc(b.on(m.a) ? m.b : m.a)}</span>` : '<span class="chip">Nobody on yet</span>';
+    const who = D.who || {}, side = (h, s) => `<div class="tl-s${m.w ? (m.w === h ? ' w' : ' l') : ''}">${face(h, who[h], b.on(h), 34)}<div class="tl-t"><b>@${esc(h)}</b><small${b.ag(h) === OURS ? ' class="tl-us"' : ''}>${esc(b.ag(h))}</small></div>${m.lv ? `<span class="tl-pt${m.lv.p[h === m.a ? 0 : 1] > m.lv.p[h === m.a ? 1 : 0] ? ' up' : ''}">${m.lv.p[h === m.a ? 0 : 1].toLocaleString()}</span>` : ''}<span class="tl-n">${s}</span></div>`;
+    const left = m.lv ? Math.max(0, Math.round((m.lv.end - Date.now()) / 1000)) : 0;
+    const chip = m.w ? `<span class="chip green">@${esc(m.w)} moves on</span>` : m.lv ? `<span class="chip red">Battle on · ${left ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'ending'}</span>` : m.n === 2 ? '<span class="chip red">Both LIVE</span>' : m.n === 1 ? `<span class="chip gold">Waiting on @${esc(b.on(m.a) ? m.b : m.a)}</span>` : '<span class="chip">Nobody on yet</span>';
     const lb = m.last, res = lb ? `Last battle: @${esc(lb.won ? lb.h : lb.o)} won ${Math.max(lb.hs || 0, lb.os || 0).toLocaleString()} to ${Math.min(lb.hs || 0, lb.os || 0).toLocaleString()}, ${agoT(lb.at)}` : '';
     const lv = [m.a, m.b].filter(h => b.on(h));
     return `<div class="tl-m${!m.w && m.n === 2 ? ' hot' : ''}"><div class="tl-mt"><span class="cap">${esc(KO.RN[m.r])}</span>${chip}</div>${side(m.a, m.x)}${side(m.b, m.y)}${res ? `<div class="tiny dim">${res}</div>` : ''}
@@ -76,17 +77,17 @@
     v.innerHTML = `<div class="${old ? '' : 'fade'}" id="tlRoot">
       <div class="card"><div class="cap">${esc(D.name)}</div><h2 style="font-size:23px;margin:6px 0 2px">${champ ? '@' + esc(champ) + ' won it' : b.started ? 'On now' : 'Starts in ' + mins(togo)}</h2>
         <div class="lbl">${b.started ? 'Started ' + at(D.starts_at) : esc(KO.whenET(sig))} · ${synced()}</div>
-        <div class="tl-k"><div><b>${b.ons.length}<i>/${b.ons.length + b.off.length}</i></b><span>of ours LIVE</span></div><div><b>${b.both}<i>/${b.open.length}</i></b><span>matches with both LIVE</span></div><div><b>${b.leftOn}<i>/${b.left.length}</i></b><span>everyone LIVE</span></div></div>
+        <div class="tl-k"><div><b>${b.ons.length}<i>/${b.ons.length + b.off.length}</i></b><span>of ours LIVE</span></div><div><b>${b.started ? b.bat : b.both}<i>/${b.open.length}</i></b><span>${b.started ? 'battles on now' : 'matches with both LIVE'}</span></div><div><b>${b.leftOn}<i>/${b.left.length}</i></b><span>everyone LIVE</span></div></div>
         <button class="btn ghost block mt" data-go2="ko/${D.id}">Open the bracket</button></div>
       ${sh('Not on yet', b.off.length ? b.off.length + ' of our creators to reach' : '')}
       <div class="card tl-c">${b.off.length ? `${isAdmin() ? `<button class="btn gold block" id="tlAll">Alert ${b.off.length === 1 ? 'them' : 'all ' + b.off.length} in the app</button>${nud ? `<p class="tiny dim" style="margin:8px 0 0;text-align:center">Last alert sent ${agoT(nud)}</p>` : ''}` : ''}${b.off.map(m => offRow(m, b)).join('')}` : `<div class="lbl" style="padding:14px 0">${b.mine.length ? 'Everyone of ours who is still in is LIVE.' : 'None of our creators are in this bracket.'}</div>`}</div>
       ${sh('Our creators on now', '')}
       <div class="card tl-c">${b.ons.map(onRow).join('') || '<div class="lbl" style="padding:14px 0">None of ours are LIVE yet.</div>'}</div>
-      ${sh('Matches', 'Matches with both creators LIVE come first')}
+      ${sh('Matches', b.started ? 'Battles on right now come first' : 'Matches with both creators LIVE come first')}
       ${b.open.map(m => matchCard(m, b)).join('') || '<div class="card"><div class="lbl">No matches waiting to be played.</div></div>'}
       ${b.done.length ? `<details id="tlDone"${openDone ? ' open' : ''}><summary>Finished matches (${b.done.length})</summary>${b.done.map(m => matchCard(m, b)).join('')}</details>` : ''}
       ${b.out.length ? `<p class="lbl" style="margin:14px 4px">Out: ${b.out.map(m => '@' + esc(m.h)).join(', ')}</p>` : ''}
-      <p class="tiny dim" style="margin:14px 4px">LIVE status refreshes about every 2 minutes. A battle's result shows a few minutes after it ends.</p></div>`;
+      <p class="tiny dim" style="margin:14px 4px">LIVE status refreshes about every 2 minutes. Battle scores refresh about every 20 seconds, and wins go on the bracket by themselves.</p></div>`;
     v.querySelectorAll('[data-go2]').forEach(x => x.onclick = () => go(x.dataset.go2));
     v.querySelectorAll('[data-chat]').forEach(x => x.onclick = () => { const m = b.mine.find(q => q.h === x.dataset.chat); copyText(msg(m, b), 'Message copied. Paste it in the chat.'); go('chat/' + dmChannel(m.w.uid)); });
     const all = $('tlAll'); if (all) all.onclick = () => nudgeSheet(b);
@@ -139,7 +140,7 @@
       const d = await load(null); if (!d || S.route !== 'home' || $('tlHome') || +new Date(d.starts_at) - Date.now() > 24 * 3600000) return;
       D = d; const b = build(d); if (b.st.win[(KO.ROUNDS - 1) + '-0']) return;
       const v = document.querySelector('#view .fade') || $('view');
-      v.insertAdjacentHTML('afterbegin', `<button class="card tl-home" id="tlHome"><span class="tl-t"><span class="cap">${b.started ? 'Tournament on now' : 'Tournament ' + at(d.starts_at)}</span><b>${b.ons.length} of ${b.ons.length + b.off.length} of ours LIVE</b><small>${b.off.length ? b.off.length + ' to reach out to · ' : ''}${b.both} match${b.both === 1 ? '' : 'es'} with both LIVE</small></span><span class="muted">${I.chev}</span></button>`);
+      v.insertAdjacentHTML('afterbegin', `<button class="card tl-home" id="tlHome"><span class="tl-t"><span class="cap">${b.started ? 'Tournament on now' : 'Tournament ' + at(d.starts_at)}</span><b>${b.ons.length} of ${b.ons.length + b.off.length} of ours LIVE</b><small>${b.off.length ? b.off.length + ' to reach out to · ' : ''}${b.started ? b.bat + ' battle' + (b.bat === 1 ? '' : 's') + ' on now' : b.both + ' match' + (b.both === 1 ? '' : 'es') + ' with both LIVE'}</small></span><span class="muted">${I.chev}</span></button>`);
       $('tlHome').onclick = () => go('tlive/' + d.id);
     } catch (e) { console.warn(e); }
   };
@@ -167,6 +168,7 @@
 .tl-h .btn{text-decoration:none;min-height:40px}
 .tl-m{border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(17,24,48,.6),rgba(12,17,32,.95));padding:14px 16px;margin-bottom:10px}
 .tl-m.hot{border-color:rgba(255,59,107,.5)}
+.tl-pt{font:700 15px var(--hd);color:var(--mute);font-variant-numeric:tabular-nums}.tl-pt.up{color:#FF9DB2}
 .tl-mt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.tl-mt .chip{min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:26px}
 .tl-s{padding:8px 0}.tl-n{font:800 20px var(--hd);min-width:18px;text-align:right}.tl-s.l{opacity:.5}.tl-s.w .tl-n{color:var(--green)}
 #tlDone summary{cursor:pointer;font-weight:650;padding:14px 4px;color:var(--ink2)}
