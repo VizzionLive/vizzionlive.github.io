@@ -193,6 +193,8 @@
 .ko-b{position:absolute;display:flex;flex-direction:column;padding:0;border-radius:11px;overflow:hidden;background:#0D1326;border:1px solid rgba(125,180,255,.22);box-shadow:0 6px 18px rgba(0,0,0,.35);text-align:left;color:inherit;font:inherit}
 button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
 .ko-b.live{border-color:rgba(245,196,81,.6)}
+.ko-b.now{border-color:#FF3B6B;box-shadow:0 0 0 1px rgba(255,59,107,.35),0 6px 18px rgba(0,0,0,.35)}
+.ko-p{flex:0 0 auto;font:700 11px Inter,system-ui,sans-serif;color:var(--mute,#8E9BB8);font-variant-numeric:tabular-nums}.ko-p.up{color:#FF9DB2}
 .ko-b.fin{border-color:rgba(245,196,81,.55);box-shadow:0 0 0 1px rgba(245,196,81,.2),0 10px 28px rgba(245,196,81,.12)}
 .ko-r{flex:1;display:flex;align-items:center;gap:6px;padding:0 8px 0 7px;border-left:4px solid var(--c,transparent);min-width:0}
 .ko-r+.ko-r{border-top:1px solid rgba(125,180,255,.13)}
@@ -210,6 +212,13 @@ button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
     document.head.appendChild(s);
   }
 
+  /* the battle being played right now in a match: points for each side, from the tracker (only if it's fresh) */
+  const pts = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n);
+  function nowOn(b, k, x, y) {
+    const L = b && b.live, m = L && L.m && L.m[k];
+    if (!m || !x || !y || m.fin || Date.now() - new Date(L.at) > 150000 || Date.now() > m.end + 60000) return null;
+    return m.a === x && m.b === y ? { p: [m.sa, m.sb], end: m.end } : m.a === y && m.b === x ? { p: [m.sb, m.sa], end: m.end } : null;
+  }
   /* o = { admin, kicker, zoom } -> html */
   function render(b, o) {
     o = o || {}; css();
@@ -237,21 +246,21 @@ button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
     /* match boxes */
     let boxes = '';
     for (let r = 0; r < ROUNDS; r++) for (let i = 0; i < count(r); i++) {
-      const [a, bb] = pair(st, r, i), w = st.win[r + '-' + i], [sa, sb] = scoreOf(st, r, i), live = !w && (sa || sb);
+      const [a, bb] = pair(st, r, i), w = st.win[r + '-' + i], [sa, sb] = scoreOf(st, r, i), lv = !w ? nowOn(b, r + '-' + i, a, bb) : null, live = !w && (sa || sb || lv);
       const row = (h, s, side) => {
         if (!h) return `<div class="ko-r e"><span class="ko-n">${r === 0 ? 'Open spot' : 'TBD'}</span></div>`;
         const cls = w ? (w === h ? 'w' : 'l') : '';
-        return `<div class="ko-r ${cls}" style="--c:${cOf(agOf(st, h))}"><span class="ko-n">@${esc(h)}</span>${(sa || sb || w) ? `<span class="ko-s">${s}</span>` : ''}</div>`;
+        return `<div class="ko-r ${cls}" style="--c:${cOf(agOf(st, h))}"><span class="ko-n">@${esc(h)}</span>${lv ? `<span class="ko-p${lv.p[side] > lv.p[1 - side] ? ' up' : ''}">${pts(lv.p[side])}</span>` : ''}${(sa || sb || w || lv) ? `<span class="ko-s">${s}</span>` : ''}</div>`;
       };
       const tag = o.admin ? 'button' : 'div';
       const label = `${RN[r]}${r === ROUNDS - 1 ? '' : ' match ' + (i + 1)}: ${a ? '@' + a : 'open'} vs ${bb ? '@' + bb : 'open'}${(sa || sb) ? ', ' + sa + ' to ' + sb : ''}`;
-      boxes += `<${tag}${o.admin ? ' type="button"' : ''} class="ko-b${r === ROUNDS - 1 ? ' fin' : ''}${live ? ' live' : ''}" data-m="${r}|${i}" aria-label="${esc(label)}" style="left:${colX(colOf(r, i))}px;top:${yOf(r, i) - H / 2}px;width:${W}px;height:${H}px">${row(a, sa, 0)}${row(bb, sb, 1)}</${tag}>`;
+      boxes += `<${tag}${o.admin ? ' type="button"' : ''} class="ko-b${r === ROUNDS - 1 ? ' fin' : ''}${live ? ' live' : ''}${lv ? ' now' : ''}" data-m="${r}|${i}" aria-label="${esc(label)}" style="left:${colX(colOf(r, i))}px;top:${yOf(r, i) - H / 2}px;width:${W}px;height:${H}px">${row(a, sa, 0)}${row(bb, sb, 1)}</${tag}>`;
     }
     const trophy = `<svg viewBox="0 0 24 24" fill="none" stroke="#F5C451" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4v3h-4z"/></svg>`;
     const champBox = `<div class="ko-champ" style="left:${cx}px;top:${chTop}px;width:${W}px;height:${chH}px">${trophy}<div class="cap">Champion</div><b>${champ ? '@' + esc(champ) : 'TBD'}</b></div>`;
     const canvas = `<div class="ko-canvas" style="width:${CW}px;height:${CH}px;transform:scale(${z})">${cols}<svg class="ko-svg" width="${CW}" height="${CH}" aria-hidden="true">${paths}</svg>${champBox}${boxes}</div>`;
     const zbar = `<div class="ko-zbar"><button type="button" data-kz="out" aria-label="Zoom out">−</button><button type="button" data-kz="fit" aria-label="Show the whole bracket">Fit</button><button type="button" data-kz="in" aria-label="Zoom in">+</button></div>`;
-    const key = `<div class="ko-key"><span>Scores are battle wins in each series.${o.admin ? ' Tap any match to score it, put someone through or move creators.' : ''}</span>${zbar}</div>`;
+    const key = `<div class="ko-key"><span>Scores are battle wins in each series. A red box is a battle on right now, with the points.${o.admin ? ' Tap any match to score it, put someone through or move creators.' : ''}</span>${zbar}</div>`;
     return `<div class="ko">${head}${key}<div class="ko-bwrap"><div class="ko-scroll"><div class="ko-size" style="width:${Math.ceil(CW * z)}px;height:${Math.ceil(CH * z)}px">${canvas}</div></div></div></div>`;
   }
 
@@ -318,5 +327,5 @@ button.ko-b{cursor:pointer}button.ko-b:hover{border-color:var(--blue2,#7DB4FF)}
     const bk = el.querySelector('[data-kb]'); if (bk && onBracket) bk.onclick = onBracket;
   }
 
-  root.KO = { path, mine, wireMine, SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, swap, replace, setWin, score, render, mount, whenET, count };
+  root.KO = { nowOn, pts, path, mine, wireMine, SIZE, ROUNDS, RN, NEED, BEST, esc, norm, fix, settle, pair, scoreOf, agOf, started, redraw, add, remove, swap, replace, setWin, score, render, mount, whenET, count };
 })(typeof window !== 'undefined' ? window : globalThis);
