@@ -1,11 +1,24 @@
 /* Vizzion: the "you're going to Mexico" moment for whoever wins a Road to Tulum tournament.
-   The winner sees it once, the next time they open the app. The owners each get one labelled preview of the same thing.
-   Both can replay it from the Road to Tulum page (or #celebrate). */
+   The winner sees it once, the next time they open the app. Everyone else sees "Jaz is going to Mexico" once (for two weeks after the tournament).
+   The owners each get one labelled preview of the winner's version. What an account has seen is kept with the account, so it's once per person, not per phone.
+   The winner and the owners can replay it from the Road to Tulum page (or #celebrate). */
 (function () {
   const { sb, $, esc, S, I, avatar, isAdmin, isSupporter, people, go } = Vz;
   const P = Vz.pages, NICK = { xjzmine: 'Jaz' };
-  const seen = k => { try { return !!localStorage.getItem('cz_' + k); } catch (e) { return false; } };
-  const mark = k => { try { localStorage.setItem('cz_' + k, '1'); } catch (e) {} };
+  /* w = the winner's own, a = everyone else's, p = the owners' preview */
+  let had = null;
+  const local = k => { try { return !!localStorage.getItem('cz_' + k); } catch (e) { return false; } };
+  const save = (m, id) => { if (had) had.add(m + id); sb.rpc('popup_mark', { p_kind: 'cz' + m, p_ref: id, p_action: 'seen' }).then(() => {}, () => {}); };
+  async function loadSeen(ids) {
+    if (had) return; const { data, error } = await sb.from('popup_seen').select('kind,ref_id').eq('user_id', S.me.id).in('kind', ['czw', 'cza', 'czp']);
+    if (error) return; had = new Set((data || []).map(x => x.kind.slice(2) + x.ref_id));
+    /* seen on this phone before the account kept track: save it to the account too */
+    ids.forEach(id => ['w', 'a', 'p'].forEach(m => { if (local(m + id) && !had.has(m + id)) save(m, id); }));
+  }
+  const seen = k => local(k) || !!(had && had.has(k));
+  const mark = (m, id) => {
+    if (seen(m + id)) return; try { localStorage.setItem('cz_' + m + id, '1'); } catch (e) {} save(m, id);
+  };
   let open = false, busy = false;
 
   async function wins() {
@@ -20,7 +33,7 @@
       const st = KO.fix(data.state); let w = 0, l = 0;
       Object.values(st.sc).forEach(s => { if (s[h] == null) return; Object.entries(s).forEach(([k, n]) => { if (k === h) w += n; else l += n; }); });
       const f = KO.pair(st, KO.ROUNDS - 1, 0), foe = f[0] === h ? f[1] : f[0], [x, y] = KO.scoreOf(st, KO.ROUNDS - 1, 0);
-      return st.win[(KO.ROUNDS - 1) + '-0'] === h ? { w, l, foe, fw: Math.max(x, y), fl: Math.min(x, y) } : null;
+      if (!h) return st.win[(KO.ROUNDS - 1) + '-0'] || null; return st.win[(KO.ROUNDS - 1) + '-0'] === h ? { w, l, foe, fw: Math.max(x, y), fl: Math.min(x, y) } : null;
     } catch (e) { return null; }
   }
 
@@ -30,25 +43,26 @@
 
   async function show(t, o) {
     if (open) return; open = true; o = o || {};
-    const ppl = await people(), p = ppl && ppl[t.champion_id];
-    if (!p) { open = false; return; }
-    const h = String(p.tiktok_handle).toLowerCase(), who = NICK[h] || '@' + h, r = await record(t, h);
+    const m = o.preview ? 'p' : o.all ? 'a' : 'w', ppl = await people().catch(() => null), p = ppl && ppl[t.champion_id];
+    const h = p ? String(p.tiktok_handle).toLowerCase() : await record(t, null);
+    if (!h) { open = false; return; }
+    const who = NICK[h] || '@' + h, r = await record(t, h), can = !isSupporter();
     const day = new Date(t.starts_on + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-    const ov = document.createElement('div'); ov.className = 'cz' + (o.preview ? ' pre' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', who + ", you're going to Mexico");
+    const ov = document.createElement('div'); ov.className = 'cz' + (o.preview ? ' pre' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', o.all ? who + ' is going to Mexico' : who + ", you're going to Mexico");
     const scene = () => `<div class="cz-scene" aria-hidden="true"><div class="cz-day"></div><div class="cz-night">${stars()}</div><div class="cz-glow"></div><div class="cz-sun"></div><div class="cz-sea"></div><div class="cz-fly"><span></span>${plane}</div>${palm('l')}${palm('r')}<div class="cz-shade"></div></div>
       <div class="cz-one"><div class="cz-k">${esc(day)} tournament</div><div class="cz-av"><svg class="cz-crown" viewBox="0 0 48 34" aria-hidden="true"><path d="M4 30h40l3-23-12 9L24 2 13 16 1 7z"/></svg>${avatar(h, 124)}</div><div class="cz-n">${esc(who)}</div><div class="cz-w">Champion</div></div>
-      <div class="cz-two"><div class="cz-top"><div class="cz-k">Tournament champion</div><h1>${esc(who)}, you're going to <em>Mexico</em></h1><p>You won the ${esc(day)} tournament, so your free trip to Tulum is locked in.</p></div>
+      <div class="cz-two"><div class="cz-top"><div class="cz-k">Tournament champion</div><h1>${esc(who)}${o.all ? ' is' : ", you're"} going to <em>Mexico</em></h1><p>${o.all ? `${esc(who)} won the ${esc(day)} tournament and a free trip to Tulum.` : `You won the ${esc(day)} tournament, so your free trip to Tulum is locked in.`}</p></div>
         <div class="cz-tk"><div class="cz-th"><b>VIZZION</b><span>Boarding pass</span></div>
           <div class="cz-rt"><div><b>LIVE</b><small>From</small></div><div class="cz-ln">${plane}</div><div><b>TQO</b><small>Tulum, Mexico</small></div></div>
           <div class="cz-cut"></div>
           <div class="cz-gr"><div><small>Passenger</small><b>@${esc(h)}</b></div><div><small>When</small><b>April 2027</b></div><div><small>Seat</small><b>1A</b></div>${r ? `<div><small>Battles</small><b>${r.w}-${r.l}</b></div><div><small>Final</small><b>${r.fw}-${r.fl} win</b></div>` : ''}<div><small>Fare</small><b>Free</b></div></div>
           <div class="cz-bar"></div></div>
-        <div class="cz-bt">${o.preview ? '<button class="btn primary block" data-z="x" type="button">Close preview</button><button class="btn block" data-z="again" type="button">Play it again</button>' : '<button class="btn primary block" data-z="x" type="button">Let\'s go</button><button class="btn block" data-z="more" type="button">See the Road to Tulum</button>'}</div>
-        <div class="cz-by">Congrats from Zach, Zach and everyone at Vizzion</div></div>`;
+        <div class="cz-bt">${o.preview ? '<button class="btn primary block" data-z="x" type="button">Close preview</button><button class="btn block" data-z="again" type="button">Play it again</button>' : o.all ? (can ? '<button class="btn primary block" data-z="more" type="button">See how you can go too</button><button class="btn block" data-z="x" type="button">Close</button>' : '<button class="btn primary block" data-z="x" type="button">Close</button>') : '<button class="btn primary block" data-z="x" type="button">Let\'s go</button><button class="btn block" data-z="more" type="button">See the Road to Tulum</button>'}</div>
+        <div class="cz-by">${o.all ? 'Congrats, ' + esc(who) + '!' : 'Congrats from Zach, Zach and everyone at Vizzion'}</div></div>`;
     const tag = o.preview ? `<div class="cz-tag">Preview: what ${esc(who)} sees when she opens the app</div>` : '';
     /* .tour keeps the app's other pop-ups waiting until this is closed */
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; let T = [];
-    const close = () => { T.forEach(clearTimeout); mark((o.preview ? 'p' : 'w') + t.id); ov.classList.add('out'); setTimeout(() => { ov.remove(); open = false; document.body.classList.remove('cz-on'); }, 260); };
+    const close = () => { T.forEach(clearTimeout); clearTimeout(sawIt); mark(m, t.id); ov.classList.add('out'); setTimeout(() => { ov.remove(); open = false; document.body.classList.remove('cz-on'); }, 260); };
     const play = () => {
       T.forEach(clearTimeout); T = []; ov.innerHTML = '<i class="tour" hidden style="display:none"></i>' + scene() + tag;
       if (!calm && Vz.confetti) { T.push(setTimeout(() => Vz.confetti(60), 700), setTimeout(() => Vz.confetti(130), 3300), setTimeout(() => Vz.confetti(80), 5200)); }
@@ -56,15 +70,21 @@
       T.push(setTimeout(() => { const b = ov.querySelector('[data-z]'); if (b) b.focus({ preventScroll: true }); }, calm ? 50 : 4600));
     };
     css(); document.body.classList.add('cz-on'); document.body.appendChild(ov); play();
+    /* it counts as seen once it has played, even if they leave without closing it */
+    const sawIt = setTimeout(() => mark(m, t.id), 6000);
   }
 
   async function check() {
-    if (open || busy || !S.me || S.preview || isSupporter() || document.hidden) return;
+    if (open || busy || !S.me || S.preview || document.hidden) return;
     if (document.querySelector('.pop,.mo,.tour,.wrapped')) { setTimeout(check, 2500); return; }
     busy = true;
     try {
-      const list = await wins(), mine = list.find(t => t.champion_id === S.me.id && !seen('w' + t.id));
-      if (mine) await show(mine); else if (isAdmin() && list[0] && !seen('p' + list[0].id)) await show(list[0], { preview: true });
+      const list = await wins(); if (!list.length) { busy = false; return; }
+      await loadSeen(list.map(t => t.id)); if (!had) { busy = false; setTimeout(check, 8000); return; } /* can't tell what they've seen: don't risk showing it twice */
+      const mine = list.find(t => t.champion_id === S.me.id && !seen('w' + t.id)), t = list[0], fresh = Date.now() < new Date(t.starts_on + 'T12:00:00').getTime() + 14 * 864e5;
+      if (mine) await show(mine);
+      else if (isAdmin()) { if (!seen('p' + t.id)) await show(t, { preview: true }); }
+      else if (fresh && t.champion_id !== S.me.id && !seen('a' + t.id)) await show(t, { all: true });
     } catch (e) { console.warn(e); }
     busy = false;
   }
@@ -81,8 +101,8 @@
       if (!t || $('czPlay') || !/^tulum/.test(S.route)) return;
       const p = (await people())[t.champion_id], h = p ? String(p.tiktok_handle).toLowerCase() : '';
       const v = document.querySelector('#view .fade') || $('view');
-      v.insertAdjacentHTML('afterbegin', `<button class="btn gold block mb" id="czPlay" type="button">${I.trophy} ${mine ? 'Watch your celebration again' : 'See ' + esc(NICK[h] || '@' + h) + "'s celebration"}</button>`);
-      $('czPlay').onclick = () => show(t, { preview: !mine });
+      v.insertAdjacentHTML('afterbegin', `<button class="btn gold block mb" id="czPlay" type="button">${I.trophy} ${mine ? 'Watch your celebration again' : 'See ' + esc(NICK[h] || '@' + h) + "'s celebration"}</button>${mine ? '' : '<button class="btn block mb" id="czAll" type="button">See what everyone else gets</button>'}`);
+      $('czPlay').onclick = () => show(t, { preview: !mine }); if ($('czAll')) $('czAll').onclick = () => show(t, { all: true });
     } catch (e) {}
   };
 
