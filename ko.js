@@ -192,8 +192,8 @@
       if (!String(S.route || '').startsWith('ko')) return clearInterval(tick);
       const sh = document.getElementById('sheet'); if (sh && !sh.classList.contains('hide')) return;
       const { data } = await load(id);
-      if (data && data.updated_at !== b.updated_at && String(S.route || '').startsWith('ko')) P.ko(id);
-    }, 30000);
+      if (data && (data.updated_at !== b.updated_at || (data.live && data.live.at) !== (b.live && b.live.at)) && String(S.route || '').startsWith('ko')) P.ko(id);
+    }, 15000);
     S.leave = () => clearInterval(tick);
   };
 
