@@ -29,7 +29,7 @@
   <p class="cup-foot">Updates by itself. Hosted by Vizzion Live.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="ko-core.js?v=5"></script>
+<script src="ko-core.js?v=6"></script>
 <script>
 (function () {
   const sb = window.supabase.createClient('https://gbinxmdedzpvmxftlses.supabase.co', 'sb_publishable_RWnMQiXM7Lm6eqsRbn-ARg_NXuXhh7G', { auth: { persistSession: false, autoRefreshToken: false } });
@@ -55,9 +55,9 @@
   }
   async function load() {
     if (!id) { root.innerHTML = '<div class="card"><div class="lbl">This link is missing the bracket number.</div></div>'; return; }
-    const { data, error } = await sb.from('ko_brackets').select('id,name,starts_at,state,updated_at').eq('id', id).maybeSingle();
+    const { data, error } = await sb.from('ko_brackets').select('id,name,starts_at,state,updated_at,live').eq('id', id).maybeSingle();
     if (error || !data) { if (!b) root.innerHTML = '<div class="card"><div class="lbl">Couldn\'t load the bracket. Pull down to refresh.</div></div>'; return; }
-    if (b && data.updated_at === b.updated_at) return;
+    if (b && data.updated_at === b.updated_at && (data.live && data.live.at) === (b.live && b.live.at)) return;
     b = data; draw();
   }
   load();
