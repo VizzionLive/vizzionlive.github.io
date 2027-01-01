@@ -61,7 +61,7 @@ const once = (k) => { const key = 'vz_once_' + k; if (sessionStorage.getItem(key
 
 /* ---------- "how this works" explainers ---------- */
 const EX = {
-  diamonds: ['How your diamonds are counted', 'We track every gift on your LIVEs and update your diamonds every 2 minutes while you\'re streaming. Your day follows TikTok\'s day: it resets at 11 PM ET, the same time Backstage rolls over. The month resets at 11 PM ET on the last day of the month.'],
+  diamonds: ['How your diamonds are counted', 'We track every gift on your LIVEs and update your diamonds every 2 minutes while you\'re streaming. Your day follows TikTok\'s day: it resets at 11 PM ET, the same time Backstage rolls over. A new month starts at 7 PM ET on the last day of the month.'],
   board: ['How the leaderboard works', 'Everyone at Vizzion, ranked by diamonds or LIVE hours. The little arrows show how many places you moved since yesterday. Tap a period to switch between today, this week and this month.'],
   hours: ['What counts as LIVE hours', 'Every minute you stream counts, and your hours update every 2 minutes while you\'re LIVE. A TikTok day runs 11 PM to 11 PM ET, so a stream after 11 PM counts toward the next day. More hours means more chances to earn and more reach from TikTok.'],
   rankings: ['How Daily Rankings pay', 'TikTok ranks every US creator by diamonds each day. If you finish in the top 99 when the board resets at 11 PM ET (8 PM PT), you get points automatically. 1st to 3rd gets 90,000 points, and every spot down to 99 still pays.'],
@@ -180,7 +180,7 @@ const etParts = iso => { const p = Object.fromEntries(new Intl.DateTimeFormat('e
 wrap('performance', async (_, r) => {
   addInfo('.fade > .hero .cap', 'perf');
   const tiles = $('view').querySelector('.fade > .g2'); if (!tiles) return;
-  const h = myH(), cm = monthKey(0), since = new Date(Date.now() - 28 * 86400000).toISOString(), mStart = new Date(cm + '-01T05:00:00Z').toISOString();
+  const h = myH(), cm = monthKey(0), since = new Date(Date.now() - 28 * 86400000).toISOString(), mStart = new Date(cm + '-01T00:00:00Z').toISOString();
   const [{ data: st }, { data: bt }, { data: fh }] = await Promise.all([
     sb.from('live_streams').select('started_at,ended_at,duration_secs,diamonds').eq('handle', h).gte('started_at', since).limit(500),
     sb.from('live_battles').select('own_score,started_at').eq('handle', h).gte('started_at', mStart).limit(1000),

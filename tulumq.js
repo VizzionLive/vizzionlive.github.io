@@ -8,7 +8,7 @@
   const MONTHS = ['2027-01', '2027-02', '2027-03'];
   const TMONTHS = ['2026-12', '2027-01', '2027-02', '2027-03'];
   const MNAME = { '2026-12': 'December', '2027-01': 'January', '2027-02': 'February', '2027-03': 'March' };
-  const START = Date.parse('2027-01-01T04:00:00Z'), CLOSE = Date.parse('2027-04-01T04:00:00Z'); /* creator days start 11 PM ET */
+  const START = Date.parse('2027-01-01T00:00:00Z'), CLOSE = Date.parse('2027-04-01T00:00:00Z'); /* months start at 00:00 UTC, 7 PM ET */
   const M5 = 5e6, M3 = 3e6, M2 = 2e6;
   const ET = (d, o) => new Date(d).toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
   let timer = null;

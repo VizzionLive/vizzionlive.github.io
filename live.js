@@ -459,8 +459,8 @@ P.board = async (arg) => {
   const top = rows.slice(0, 3), rest = rows.slice(3, 10);
   const periodLbl = { today: 'today', week: 'this week', month: 'this month', last: 'last month' }[lbMode];
   const ds = Vz.nextDayStart(), etH = new Date(ds).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/New_York' }) + ' ET';
-  const rsT = lbMode === 'today' ? ds : lbMode === 'week' ? ds + (6 - dow) * 864e5 : (() => { const [y, m] = monthKey(1).split('-').map(Number); return Date.UTC(y, m - 1, 1, 4); })();
-  const rsL = lbMode === 'today' ? 'every day at ' + etH : lbMode === 'week' ? 'Sundays at ' + etH : 'end of the month, ' + etH;
+  const rsT = lbMode === 'today' ? ds : lbMode === 'week' ? ds + (6 - dow) * 864e5 : (() => { const [y, m] = monthKey(1).split('-').map(Number); return Date.UTC(y, m - 1, 1); })();
+  const rsL = lbMode === 'today' ? 'every day at ' + etH : lbMode === 'week' ? 'Sundays at ' + etH : 'end of the month, ' + new Date(rsT).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/New_York' }) + ' ET';
   const pcol = (r, place) => !r ? '<div></div>' : `<div class="pcol p${place} click" data-h="${esc(r.handle)}">${place === 1 ? `<span class="crown">${I.crown}</span>` : ''}<span class="av-ring ${place === 1 ? 'gold' : ''}">${ui.liveAv(r.handle, place === 1 ? 62 : 48)}</span>
       <div class="h">@${esc(r.handle)}</div><div style="margin-top:4px">${tierTag(r.tier, true)}</div><div class="n">${icon}${bigVal(r)}</div>${mv(r)}${r.handle === meH ? '' : fbtn(r.handle, 'sm')}<div class="ped"><b>${place}</b></div></div>`;
   $('view').innerHTML = `<div class="fade">

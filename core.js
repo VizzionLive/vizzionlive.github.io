@@ -12,9 +12,9 @@ const hrs = m => { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) +
 const hh = m => (Math.round((m || 0) / 6) / 10).toString().replace(/\.0$/, '') + 'h';
 const usd = d => { const v = (d || 0) * 0.005; return '$' + (v < 100 ? v.toFixed(2) : fmt(Math.round(v))); };
 const etParts = (d = new Date()) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' }).formatToParts(d).filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
-/* The creator day and month start at 04:00 UTC: 11 PM ET (midnight during daylight time), same as TikTok's reset */
-const tkParts = (d = new Date()) => { const x = new Date(new Date(d).getTime() - 4 * 3600e3); return { year: String(x.getUTCFullYear()), month: String(x.getUTCMonth() + 1).padStart(2, '0'), day: String(x.getUTCDate()).padStart(2, '0') }; };
-const nextDayStart = () => { const n = Date.now(), d = new Date(n); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 4); while (t <= n) t += 864e5; return t; };
+/* The creator day starts at 04:00 UTC: 11 PM ET (midnight during daylight time). A new month starts at 00:00 UTC: 7 PM ET (8 PM during daylight time), same as Backstage, so the 1st starts then too */
+const tkParts = (d = new Date()) => { let x = new Date(d); if (!(x.getUTCDate() === 1 && x.getUTCHours() < 4)) x = new Date(x.getTime() - 4 * 3600e3); return { year: String(x.getUTCFullYear()), month: String(x.getUTCMonth() + 1).padStart(2, '0'), day: String(x.getUTCDate()).padStart(2, '0') }; };
+const nextDayStart = () => { const n = Date.now(), d = new Date(n); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 4); const fix = x => new Date(x).getUTCDate() === 1 ? x - 4 * 3600e3 : x; while (fix(t) <= n) t += 864e5; return fix(t); };
 const dayReset = () => new Date(nextDayStart()).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/New_York' });
 const today = () => { const p = tkParts(); return `${p.year}-${p.month}-${p.day}`; };
 const dayStr = d => { const p = tkParts(d); return `${p.year}-${p.month}-${p.day}`; };
@@ -31,7 +31,7 @@ const show = id => { for (const s of ['boot', 'auth', 'join', 'wait', 'app']) $(
 const greet = () => { const h = +etParts().hour; return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const countParts = target => { let s = Math.max(0, Math.floor((new Date(target).getTime() - Date.now()) / 1000)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; return { d, h, m: Math.floor(s / 60) }; };
 const countHtml = target => { const c = countParts(target); const p = n => String(n).padStart(2, '0'); return `<div class="count"><div><b>${p(c.d)}</b><span>days</span></div><div><b>${p(c.h)}</b><span>hrs</span></div><div><b>${p(c.m)}</b><span>min</span></div></div>`; };
-const etMidnight = day => new Date(day + 'T04:00:00Z'); /* start of that creator day (11 PM ET the evening before; midnight during daylight time) */
+const etMidnight = day => new Date(day + (String(day).slice(8, 10) === '01' ? 'T00:00:00Z' : 'T04:00:00Z')); /* start of that creator day (11 PM ET the evening before; 7 PM ET for the 1st of a month) */
 async function copyText(text, msg = 'Copied') { try { await navigator.clipboard.writeText(text); toast(msg); } catch (e) { sheet(`<h3>Copy this</h3><input class="inp mt" value="${esc(text)}" readonly onclick="this.select()">`); } }
 
 /* ---------- icons ---------- */
