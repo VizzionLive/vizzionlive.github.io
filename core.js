@@ -300,13 +300,13 @@ async function openNotifs() {
 
 /* ---------- nav + routing ---------- */
 const NAV = [
-    ['', [['home', 'Home', 'home'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['gallery', 'Gift Gallery', 'gift'], ['board', 'Leaderboard', 'trophy']]],
+    ['', [['home', 'Home', 'home'], ['announcements', 'Announcements', 'mega', 'ann'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['gallery', 'Gift Gallery', 'gift'], ['board', 'Leaderboard', 'trophy']]],
     ['', [['compete', 'Compete', 'cup'], ['mystats', 'My stats', 'chart'], ['rewardhub', 'Rewards', 'gift'], ['fans', 'Fans', 'heart'], ['learnhub', 'Learn', 'book']]],
-    ['', [['announcements', 'Announcements', 'mega'], ['support', 'Support', 'help']]]
+    ['', [['support', 'Support', 'help']]]
   ];
 const FAN_NAV = () => [[S.teamName || 'Fan club', [['fan', 'Home', 'home'], ['fanchat', S.teamName ? S.teamName + ' chat' : 'Fan chat', 'chat', 'msg'], ['account', 'Account', 'gear']]]];
 const TITLES = { plan: 'Daily plan', leads: 'Leads', compete: 'Compete', mystats: 'My stats', rewardhub: 'Rewards', fans: 'Fans', learnhub: 'Learn', tools: 'Manager tools', tulum: 'Road to Tulum', room: 'Training room', alerts: 'Creator alerts', notinapp: 'Not in the app', gallery: 'Gift Gallery', goals: 'Goals', learn: 'Training', livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Refer & Earn', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', mrewards: 'Rewards & challenges', focus: 'Rank-up & focus', incremental: 'Incremental', recruits: 'Recruiting goal', flags: 'Owner flags', coins: 'Creator coins', profile: 'Profile', editprofile: 'Edit profile', scout: 'Scout', pipeline: 'Pipeline', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
-const ROOTS = ['home', 'messages', 'tasks', 'compete', 'gallery', 'you', 'fan', 'fanchat'];
+const ROOTS = ['home', 'announcements', 'messages', 'tasks', 'compete', 'gallery', 'you', 'fan', 'fanchat'];
 /* the menu item a page sits under, so it stays lit */
 const PARENT = { battles: 'compete', tournaments: 'compete', tulum: 'compete', livefest: 'compete', rankings: 'compete', bracket: 'compete', performance: 'mystats', goals: 'mystats', recaps: 'mystats', rewards: 'rewardhub', points: 'rewardhub', achievements: 'rewardhub', tiers: 'rewardhub', refer: 'rewardhub', supporters: 'fans', gifters: 'fans', learn: 'learnhub', room: 'learnhub', guides: 'learnhub', coach: 'learnhub', alerts: 'tools', notinapp: 'tools', mrewards: 'tools', focus: 'tools', incremental: 'tools', recruits: 'tools', flags: 'tools', coins: 'tools', scout: 'tools', pipeline: 'tools', creator: 'team' };
 const parentOf = n => (isStaff() && n === 'goals') ? 'tools' : PARENT[n];
@@ -319,9 +319,9 @@ async function loadTeamName() {
   TITLES.fan = S.teamName || 'Fan club'; TITLES.fanchat = S.teamName ? S.teamName + ' chat' : 'Fan chat';
 }
 function buildNav() {
-  const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['compete', 'Compete', 'cup'], ['gallery', 'Gallery', 'gift'], ['tasks', 'Tasks', 'tasks'], ['messages', 'Messages', 'chat', 'msg'], ['you', 'You', 'me']];
-  $('tabs').innerHTML = tabs.map(([k, l, ic, b]) => `<button data-go="${k}" aria-label="${l}">${ic === 'me' ? avatar(S.me.tiktok_handle, 24) : I[ic]}<span>${l}</span>${b ? '<i class="dot hide" data-badge="messages"></i>' : ''}</button>`).join('');
-  $('sideNav').innerHTML = navItems().map(([h, items], gi) => (h ? `<h5>${esc(h)}</h5>` : gi ? '<hr class="side-sep">' : '') + items.map(([k, l, ic, x]) => `<button class="nav" data-go="${k}">${I[ic] || ''}<span>${l}</span>${x === 'msg' ? '<i class="cnt hide" data-badge="messages"></i>' : ''}</button>`).join('')).join('');
+  const tabs = isSupporter() ? [['fan', 'Home', 'home'], ['fanchat', 'Chat', 'chat', 'msg'], ['you', 'You', 'me']] : [['home', 'Home', 'home'], ['compete', 'Compete', 'cup'], ['gallery', 'Gallery', 'gift'], ['tasks', 'Tasks', 'tasks'], ['announcements', 'News', 'mega', 'ann'], ['messages', 'Messages', 'chat', 'msg'], ['you', 'You', 'me']];
+  $('tabs').innerHTML = tabs.map(([k, l, ic, b]) => `<button data-go="${k}" aria-label="${l}">${ic === 'me' ? avatar(S.me.tiktok_handle, 24) : I[ic]}<span>${l}</span>${b ? `<i class="dot hide" data-badge="${b === 'ann' ? 'ann' : 'messages'}"></i>` : ''}</button>`).join('');
+  $('sideNav').innerHTML = navItems().map(([h, items], gi) => (h ? `<h5>${esc(h)}</h5>` : gi ? '<hr class="side-sep">' : '') + items.map(([k, l, ic, x]) => `<button class="nav" data-go="${k}">${I[ic] || ''}<span>${l}</span>${x ? `<i class="cnt hide" data-badge="${x === 'ann' ? 'ann' : 'messages'}"></i>` : ''}</button>`).join('')).join('');
   $('sideMe').innerHTML = `${avatar(S.me.tiktok_handle, 40)}<div style="flex:1;text-align:left;min-width:0"><div class="t">@${esc(S.me.tiktok_handle)}</div><div class="s">${esc(S.me.role)}</div></div><span class="muted">${I.gear}</span>`;
   $('meBtn').innerHTML = avatar(S.me.tiktok_handle, 38);
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));

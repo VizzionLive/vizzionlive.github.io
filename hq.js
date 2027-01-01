@@ -11,6 +11,7 @@ let popQ = [], popOpen = false, popLast = 0;
 async function checkPopups(force) {
   if (!S.me || isSupporter() || (!force && Date.now() - popLast < 20000)) return;
   popLast = Date.now();
+  if (ui.annCount) ui.annCount().catch(() => {});
   const { data } = await sb.rpc('my_popups');
   for (const p of data || []) if (!popQ.some(q => q.kind === p.kind && q.id === p.id)) popQ.push(p);
   nextPopup();
@@ -52,7 +53,7 @@ function showPopup(p) {
       </div>
     </div></div>`;
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-  if (isT) setTimeout(() => conf(40), 250);
+  if (isT || /🎉|🎊/.test(p.title || '')) setTimeout(() => conf(isT ? 40 : 90), 250);
   if (!isT && p.by) people().then(ppl => { const b = ppl && ppl[p.by], c = ov.querySelector('.popcap'); if (b && c) c.innerHTML = 'Announcement · ' + esc(b.display_name || '@' + b.tiktok_handle) + (Vz.ui.coOwners && Vz.ui.coOwners[b.id] ? ' <span class="coown">Co-owner</span>' : ''); }).catch(() => {});
   const done = async (action) => {
     sb.rpc('popup_mark', { p_kind: p.kind, p_ref: p.id, p_action: action }).then(() => {}, () => {});

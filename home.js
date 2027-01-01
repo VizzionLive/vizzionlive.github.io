@@ -127,23 +127,80 @@ P.home = async () => {
 const ROUTES = [['', 'No button'], ['livefest', 'LIVE Fest'], ['tasks', 'Tasks'], ['rewards', 'Rewards'], ['tournaments', 'Tournaments'], ['battles', 'Battles'], ['board', 'Leaderboard'], ['performance', 'Performance'], ['achievements', 'Achievements'], ['supporters', 'Supporters'], ['guides', 'LIVE Guides'], ['support', 'Support']];
 const CO_OWNERS = { 'e29c0631-a2c0-4156-a534-6d8a84eee310': 1, '382c8789-1ee5-4321-9bae-05a45bb88c5f': 1 };
 Vz.ui = Vz.ui || {}; Vz.ui.coOwners = CO_OWNERS;
+/* how many announcements this person hasn't opened yet, shown on the News tab */
+const annKey = () => 'vz-ann-seen-' + S.me.id;
+const annBadge = n => document.querySelectorAll('[data-badge="ann"]').forEach(b => { b.textContent = n > 9 ? '9+' : n; b.classList.toggle('hide', !n); });
+Vz.ui.annCount = async () => {
+  if (!S.me || !document.querySelector('[data-badge="ann"]')) return;
+  const { data } = await sb.from('announcements').select('id,created_at').or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('created_at', { ascending: false }).limit(20);
+  let seen = 0; try { seen = +localStorage.getItem(annKey()) || 0; } catch (e) {}
+  annBadge((data || []).filter(a => a.id > seen && Date.now() - new Date(a.created_at) < 14 * 86400000).length);
+};
+const ANN_TONE = { blue: ['#3D8BFF', '#14244F'], gold: ['#F5C451', '#3B2A0A'], pink: ['#FF5FC8', '#3F0E30'], green: ['#34D399', '#08301F'], violet: ['#A98BFF', '#241459'], red: ['#FF5A7A', '#3F0B18'] };
+function annCss() {
+  if ($('annCss')) return;
+  const c = document.createElement('style'); c.id = 'annCss';
+  c.textContent = `
+.anx{--c1:#3D8BFF;--c2:#14244F;position:relative}
+.anx-top{overflow:hidden;border-radius:28px;padding:22px 20px 20px;margin-bottom:22px;border:1px solid color-mix(in srgb,var(--c1) 42%,transparent);background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--c1) 30%,transparent),transparent 62%),linear-gradient(165deg,var(--c2),#0B1226 72%);box-shadow:0 18px 50px -22px var(--c1)}
+.anx-by{display:flex;align-items:center;gap:10px;min-width:0}
+.anx-by>img,.anx-by .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover}
+.anx-by b{display:block;font-size:13.5px;font-weight:700}
+.anx-by span{font-size:12px;color:var(--dim)}
+.anx-tag{margin-left:auto;flex:none;font:800 10.5px var(--hd);letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--c1) 22%,transparent);color:color-mix(in srgb,var(--c1) 60%,#fff)}
+.anx-top h2{font:750 25px/1.16 var(--hd);margin:18px 0 8px;text-wrap:balance}
+.anx-top p,.anx-row p{margin:0;white-space:pre-wrap;color:var(--ink2);line-height:1.55;font-size:15px}
+.anx-top .btn.primary{margin-top:16px}
+.anx-sec{font:800 11.5px var(--hd);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 4px 10px}
+.anx-row{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:22px;padding:14px;margin-bottom:10px;background:rgba(17,24,48,.62);color:var(--ink);cursor:pointer}
+.anx-row .hd{display:flex;gap:12px;align-items:center}
+.anx-ic{width:46px;height:46px;border-radius:15px;flex:none;display:grid;place-items:center;font-size:22px;line-height:1;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--c1) 46%,transparent),color-mix(in srgb,var(--c1) 14%,transparent))}
+.anx-ic svg{width:22px;height:22px}
+.anx-row .tx{flex:1;min-width:0}
+.anx-row h3{margin:0;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.anx-row .mt2{margin-top:3px;font-size:12px;color:var(--dim)}
+.anx-new{display:inline-block;margin-right:7px;padding:2px 7px;border-radius:99px;background:var(--blue);color:#fff;font-weight:800;font-size:10.5px}
+.anx-row .ch{flex:none;color:var(--dim);transition:transform .2s}
+.anx-row .ch svg{width:18px;height:18px}
+.anx-row .more{display:none;padding:14px 2px 2px}
+.anx-row.open .more{display:block}.anx-row.open .ch{transform:rotate(90deg)}.anx-row.open h3{-webkit-line-clamp:unset}
+.anx-row.past{opacity:.78}
+.anx-adm{display:flex;gap:8px;margin-top:14px}`;
+  document.head.appendChild(c);
+}
+const annIcon = t => { const m = String(t || '').match(/(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/u); return m ? `<span>${m[0]}</span>` : I.mega; };
 P.announcements = async () => {
-  const [{ data }, ppl] = await Promise.all([sb.from('announcements').select('*').or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(60), people()]);
-  const list = data || [];
+  annCss();
+  const [{ data }, ppl] = await Promise.all([sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(100), people()]);
+  const all = data || [], now = Date.now();
+  let seen = 0; try { seen = +localStorage.getItem(annKey()) || 0; } catch (e) {}
+  const ended = a => a.expires_at && new Date(a.expires_at) <= now;
+  const list = all.filter(a => !ended(a)).sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || new Date(y.created_at) - new Date(x.created_at)), past = all.filter(ended);
+  const sty = a => { const t = ANN_TONE[a.tone] || ANN_TONE.blue; return `--c1:${t[0]};--c2:${t[1]}`; };
+  const name = a => { const by = ppl[a.created_by]; return by ? esc(by.display_name || '@' + by.tiktok_handle) + (CO_OWNERS[by.id] ? ' <em class="coown" style="font-style:normal">Co-owner</em>' : '') : 'Vizzion team'; };
+  const pic = a => { const by = ppl[a.created_by]; return by ? avatar(by.tiktok_handle, 34) : '<img src="icon.png" alt="">'; };
+  const grp = a => a.audience !== 'all' ? ' · ' + esc(a.audience.replace('group:', '')) + ' only' : '';
+  const cta = a => a.cta_route && !ended(a) ? `<button class="btn primary block mt" data-go2="${esc(a.cta_route)}">${esc(a.cta_label || 'Open')} ${I.chev}</button>` : '';
+  const adm = a => isStaff() ? `<div class="anx-adm">${ended(a) ? '' : `<button class="btn xs" data-pin="${a.id}" data-v="${a.pinned ? 0 : 1}">${a.pinned ? 'Unpin' : 'Pin to top'}</button>`}<button class="btn xs no" data-del="${a.id}">Delete</button></div>` : '';
+  const row = a => `<div class="anx anx-row ${ended(a) ? 'past' : ''}" role="button" tabindex="0" aria-expanded="false" style="${sty(a)}">
+      <div class="hd"><div class="anx-ic">${annIcon(a.title)}</div><div class="tx"><h3>${esc(a.title)}</h3><div class="mt2">${a.id > seen && !ended(a) ? '<span class="anx-new">New</span>' : ''}${dateNice(a.created_at)}${ended(a) ? ' · Ended' : ''}${grp(a)}</div></div><span class="ch">${I.chev}</span></div>
+      <div class="more"><p>${esc(a.body)}</p>${cta(a)}${adm(a)}</div></div>`;
+  const top = list[0], rest = list.slice(1).concat(past);
   $('view').innerHTML = `<div class="fade">
     ${isStaff() ? `<button class="btn primary block mb" id="annNew">${I.plus} New announcement</button>` : ''}
-    ${list.map(a => { const by = ppl[a.created_by]; return `<div class="ann ${a.pinned ? 'pin' : ''}">
-      <div class="row between"><div class="row">${by ? avatar(by.tiktok_handle, 30) : ico('mega', 'b')}<div><div class="small" style="font-weight:650">${esc(by ? (by.display_name || '@' + by.tiktok_handle) : 'Vizzion team')}${by && CO_OWNERS[by.id] ? ' <span class="coown">Co-owner</span>' : ''}</div><div class="tiny dim">${ago(a.created_at)}${a.audience !== 'all' ? ' · ' + esc(a.audience.replace('group:', '')) : ''}</div></div></div>${a.pinned ? `<span class="chip blue">${I.pin} Pinned</span>` : ''}</div>
-      <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p>
-      ${a.cta_route ? `<button class="btn primary sm mt" data-go2="${esc(a.cta_route)}">${esc(a.cta_label || 'Open')} ${I.chev}</button>` : ''}
-      ${isStaff() ? `<div class="row mt" style="gap:8px"><button class="btn xs" data-pin="${a.id}" data-v="${a.pinned ? 0 : 1}">${a.pinned ? 'Unpin' : 'Pin'}</button><button class="btn xs no" data-del="${a.id}">Delete</button></div>` : ''}
-    </div>`; }).join('') || `<div class="card">${empty('mega', 'No announcements yet', 'News from the Vizzion team shows up here.')}</div>`}
+    ${top ? `<article class="anx anx-top" style="${sty(top)}">
+      <div class="anx-by">${pic(top)}<div style="min-width:0"><b>${name(top)}</b><span>${ago(top.created_at)}${grp(top)}</span></div><span class="anx-tag">${top.pinned ? 'Pinned' : 'Latest'}</span></div>
+      <h2>${esc(top.title)}</h2><p>${esc(top.body)}</p>${cta(top)}${adm(top)}</article>` : `<div class="card">${empty('mega', 'No announcements yet', 'News from the Vizzion team shows up here.')}</div>`}
+    ${rest.length ? `<div class="anx-sec">Earlier</div>${rest.map(row).join('')}` : ''}
   </div>`;
   const v = $('view');
+  v.querySelectorAll('.anx-row').forEach(r => { const flip = () => r.setAttribute('aria-expanded', String(r.classList.toggle('open'))); r.onclick = e => { if (!e.target.closest('button')) flip(); }; r.onkeydown = e => { if (e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(); } }; });
   v.querySelectorAll('[data-go2]').forEach(el => el.onclick = () => go(el.dataset.go2));
   v.querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => { const { error } = await sb.from('announcements').update({ pinned: b.dataset.v === '1' }).eq('id', +b.dataset.pin); error ? err(error) : P.announcements(); });
   v.querySelectorAll('[data-del]').forEach(b => b.onclick = () => sheet(`<h3>Delete this announcement?</h3><p class="lbl">It disappears for everyone. This can't be undone.</p><div class="g2 mt"><button class="btn" data-close>Keep it</button><button class="btn no" id="dGo">Delete</button></div>`, (el, close) => el.querySelector('#dGo').onclick = async () => { const { error } = await sb.from('announcements').delete().eq('id', +b.dataset.del); close(); error ? err(error) : (toast('Deleted'), P.announcements()); }));
   const n = $('annNew'); if (n) n.onclick = () => compose(ppl);
+  try { localStorage.setItem(annKey(), Math.max(seen, ...all.map(a => +a.id))); } catch (e) {}
+  annBadge(0);
 };
 function compose(ppl) {
   const groups = [...new Set(Object.values(ppl).map(p => p.manager_group).filter(Boolean))].sort();
