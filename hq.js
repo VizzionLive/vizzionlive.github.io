@@ -7,20 +7,20 @@ const conf = n => Vz.confetti && Vz.confetti(n);
 /* =====================================================================
    POP-UPS: new announcements + tournaments land on screen
    ===================================================================== */
-let popQ = [], popOpen = false, popLast = 0;
+let popQ = [], popOpen = false, popLast = 0; const popShown = new Set();
 async function checkPopups(force) {
   if (!S.me || isSupporter() || (!force && Date.now() - popLast < 20000)) return;
   popLast = Date.now();
   if (ui.annCount) ui.annCount().catch(() => {});
   const { data } = await sb.rpc('my_popups');
-  for (const p of data || []) if (!popQ.some(q => q.kind === p.kind && q.id === p.id)) popQ.push(p);
+  for (const p of data || []) if (!popShown.has(p.kind + p.id) && !popQ.some(q => q.kind === p.kind && q.id === p.id)) popQ.push(p);
   nextPopup();
 }
 ui.checkPopups = checkPopups;
 function nextPopup() {
   if (popOpen || !popQ.length) return;
   if (document.querySelector('.tour, .wrapped, .mo') || !$('sheet').classList.contains('hide')) { setTimeout(nextPopup, 2500); return; }
-  popOpen = true; showPopup(popQ.shift());
+  popOpen = true; const p = popQ.shift(); popShown.add(p.kind + p.id); showPopup(p);
 }
 const TONES = { blue: ['#3D8BFF', '#1B2E6B'], gold: ['#F5C451', '#4A3208'], pink: ['#FF5FC8', '#4A0F3A'], green: ['#34D399', '#063A28'], violet: ['#A98BFF', '#2A1766'], red: ['#FF5A7A', '#4A0A18'] };
 function showPopup(p) {

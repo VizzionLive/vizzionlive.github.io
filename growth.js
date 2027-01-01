@@ -4,7 +4,7 @@
   const { sb, $, esc, fmt, short, I, ico, empty, sh, S, avatar, isAdmin, isStaff, sheet, go, setTitle, toast, err, copyText, dmChannel } = Vz;
   const P = Vz.pages, ui = Vz.ui = Vz.ui || {};
   const GOAL = () => isAdmin() ? 50 : 10;
-  const AGENCY_GOAL = { diamonds: 35e6, c200: 36, recruits: 60, first: 60, battle: 90 };
+  const AGENCY_GOAL = { diamonds: 40e6, c200: 36, recruits: 50, first: 60, battle: 90 };
   let D = null;
 
   const nameOf = x => { const n = String(x.nick || '').replace(/[^A-Za-z .'-]/g, ' ').trim().split(/\s+/)[0] || ''; return n.length >= 2 && n.length <= 12 && n.toLowerCase() !== String(x.handle).toLowerCase() && !/^(the|its|official)$/i.test(n) ? n[0].toUpperCase() + n.slice(1) : ''; };
@@ -265,7 +265,7 @@
 
   /* managers: show the menu items only once the owners switched it on */
   ui.growthBoot = async () => { if (isStaff() && !isAdmin()) { try { const { data } = await sb.rpc('growth_on'); if (data) { S.planOn = true; Vz.buildNav(); } } catch (e) {} } };
-  Object.assign(ui, { _growth: { makePairs, build, TXT, startCard } });
+  Object.assign(ui, { _growth: { makePairs, build, TXT, startCard, textSheet } });
 
   const st = document.createElement('style'); st.id = 'growthCss';
   st.textContent = `
