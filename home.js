@@ -85,7 +85,8 @@ P.home = async () => {
     <div class="row between" style="margin:2px 2px 14px">
       <div class="row" style="gap:12px">${ringAv(S.preview || S.me.tiktok_handle, 52)}<div><div class="lbl">${greet()}</div><h2 style="font-size:24px">@${esc(S.preview || S.me.tiktok_handle)}</h2></div></div>
     </div>
-    <div class="row wrap mb" style="gap:6px">${S.preview ? '<span class="chip violet">Preview</span>' : ''}${tierTag(tier.name)}<span class="chip ${streak ? 'gold' : ''}">${I.fire} ${streak} day streak</span>${S.me.manager_group ? `<span class="chip">${I.users} ${esc(S.me.manager_group)}</span>` : ''}</div>
+    ${ui.tierStrip ? ui.tierStrip(s) : ''}
+    <div class="row wrap mb" style="gap:6px">${S.preview ? '<span class="chip violet">Preview</span>' : ''}<span class="chip ${streak ? 'gold' : ''}">${I.fire} ${streak} day streak</span>${S.me.manager_group ? `<span class="chip">${I.users} ${esc(S.me.manager_group)}</span>` : ''}</div>
     ${ui.managerCard ? ui.managerCard(await people()) : ''}
     ${showAnn ? `<div class="annbar" data-go2="announcements">${ico('mega', 'b')}<div style="flex:1;min-width:0"><div class="cap" style="color:#A9CCFF">${a.pinned ? 'Pinned' : 'New'} · ${ago(a.created_at)}</div><div class="t">${esc(a.title)}</div></div><span class="muted">${I.chev}</span></div>` : ''}
     ${ui.tripCard(trip, s.months)}

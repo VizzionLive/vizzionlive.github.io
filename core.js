@@ -155,10 +155,33 @@ async function people(force) {
 }
 
 /* ---------- sheet ---------- */
+/* every panel gets a top bar with a close button that stays put while the panel scrolls, and can be pulled down to close */
+let sheetBox = null, sheetClose = null;
+function sheetFrame() {
+  if (sheetBox) return sheetBox;
+  const body = $('sheetCard'); sheetBox = document.createElement('div'); sheetBox.className = 'sheet-card'; body.className = 'sheet-body';
+  sheetBox.innerHTML = `<div class="shbar"><i></i><button type="button" class="shx" aria-label="Close">${I.x}</button></div>`;
+  body.parentNode.insertBefore(sheetBox, body); sheetBox.appendChild(body);
+  sheetBox.querySelector('.shx').onclick = () => sheetClose && sheetClose();
+  let y0 = null, dy = 0;
+  const inner = t => { for (let e = t; e && e !== body; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; };
+  sheetBox.addEventListener('touchstart', e => { const t = e.target; y0 = e.touches.length === 1 && !t.closest('input,textarea,select,.shx') && (t.closest('.shbar') || (body.scrollTop <= 0 && !inner(t))) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  sheetBox.addEventListener('touchmove', e => {
+    if (y0 == null) return; dy = e.touches[0].clientY - y0;
+    if (dy < -4 || (body.scrollTop > 0 && !e.target.closest('.shbar'))) { y0 = null; dy = 0; sheetBox.style.transform = ''; return; }
+    if (dy > 6) { if (e.cancelable) e.preventDefault(); sheetBox.style.transition = 'none'; sheetBox.style.transform = `translateY(${dy}px)`; }
+  }, { passive: false });
+  const end = () => { if (y0 == null) return; y0 = null; sheetBox.style.transition = ''; const go = dy > 90; dy = 0; sheetBox.style.transform = ''; if (go && sheetClose) sheetClose(); };
+  sheetBox.addEventListener('touchend', end); sheetBox.addEventListener('touchcancel', end);
+  return sheetBox;
+}
 function sheet(html, onMount) {
-  $('sheetCard').innerHTML = html; $('sheet').classList.remove('hide'); document.body.style.overflow = 'hidden';
-  const close = () => { $('sheet').classList.add('hide'); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
+  sheetFrame().style.transform = '';
+  const nb = $('nbStack'); if (nb) nb.textContent = ''; /* banners would sit on top of the close button */
+  $('sheetCard').innerHTML = html; $('sheetCard').scrollTop = 0; $('sheet').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  const close = () => { document.removeEventListener('keydown', onKey); if (sheetClose !== close) return; sheetClose = null; $('sheet').classList.add('hide'); document.body.style.overflow = ''; };
   const onKey = e => { if (e.key === 'Escape') close(); };
+  sheetClose = close;
   document.addEventListener('keydown', onKey);
   $('sheet').querySelector('.sheet-bg').onclick = close;
   $('sheetCard').querySelectorAll('[data-close]').forEach(b => b.onclick = close);
@@ -300,7 +323,7 @@ async function openNotifs() {
 
 /* ---------- nav + routing ---------- */
 const NAV = [
-    ['', [['home', 'Home', 'home'], ['announcements', 'Announcements', 'mega', 'ann'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['gallery', 'Gift Gallery', 'gift'], ['board', 'Leaderboard', 'trophy']]],
+    ['', [['home', 'Home', 'home'], ['announcements', 'Announcements', 'mega', 'ann'], ['messages', 'Messages', 'chat', 'msg'], ['tasks', 'Tasks', 'tasks'], ['tiers', 'Tiers', 'star'], ['gallery', 'Gift Gallery', 'gift'], ['board', 'Leaderboard', 'trophy']]],
     ['', [['compete', 'Compete', 'cup'], ['mystats', 'My stats', 'chart'], ['rewardhub', 'Rewards', 'gift'], ['fans', 'Fans', 'heart'], ['learnhub', 'Learn', 'book']]],
     ['', [['support', 'Support', 'help']]]
   ];
@@ -308,7 +331,7 @@ const FAN_NAV = () => [[S.teamName || 'Fan club', [['fan', 'Home', 'home'], ['fa
 const TITLES = { month: 'Game plan', plan: 'Daily plan', leads: 'Leads', compete: 'Compete', mystats: 'My stats', rewardhub: 'Rewards', fans: 'Fans', learnhub: 'Learn', tools: 'Manager tools', tulum: 'Road to Tulum', room: 'Training room', alerts: 'Creator alerts', notinapp: 'Not in the app', gallery: 'Gift Gallery', goals: 'Goals', learn: 'Training', livefest: 'LIVE Fest', tasks: 'Tasks', announcements: 'Announcements', supporters: 'Supporters', messages: 'Messages', chat: 'Chat', performance: 'Performance', board: 'Leaderboard', tiers: 'Tiers', battles: 'Battles', tournaments: 'Tournaments', achievements: 'Achievements', rewards: 'Rewards', refer: 'Bring a friend', guides: 'LIVE Guides', support: 'Support', account: 'Account', admin: 'Admin', team: 'My creators', creator: 'Creator', rankings: 'Daily Rankings', recaps: 'LIVE Recaps', gifters: 'Top Gifters', coach: 'Vizzion Coach', wrapped: 'Vizzion Wrapped', hq: 'Manager HQ', mrewards: 'Rewards & challenges', focus: 'Rank-up & focus', incremental: 'Incremental', recruits: 'Recruiting goal', flags: 'Owner flags', coins: 'Creator coins', profile: 'Profile', editprofile: 'Edit profile', scout: 'Scout', pipeline: 'Pipeline', you: 'You', fan: 'Fan club', fanchat: 'Fan chat', points: 'Rewards', more: 'You' };
 const ROOTS = ['home', 'messages', 'tasks', 'compete', 'gallery', 'you', 'fan', 'fanchat'];
 /* the menu item a page sits under, so it stays lit */
-const PARENT = { battles: 'compete', tournaments: 'compete', tulum: 'compete', livefest: 'compete', rankings: 'compete', bracket: 'compete', performance: 'mystats', goals: 'mystats', recaps: 'mystats', rewards: 'rewardhub', points: 'rewardhub', achievements: 'rewardhub', tiers: 'rewardhub', supporters: 'fans', gifters: 'fans', learn: 'learnhub', room: 'learnhub', guides: 'learnhub', coach: 'learnhub', alerts: 'tools', notinapp: 'tools', mrewards: 'tools', focus: 'tools', incremental: 'tools', recruits: 'tools', flags: 'tools', coins: 'tools', scout: 'tools', pipeline: 'tools', creator: 'team' };
+const PARENT = { battles: 'compete', tournaments: 'compete', tulum: 'compete', livefest: 'compete', rankings: 'compete', bracket: 'compete', performance: 'mystats', goals: 'mystats', recaps: 'mystats', rewards: 'rewardhub', points: 'rewardhub', achievements: 'rewardhub', supporters: 'fans', gifters: 'fans', learn: 'learnhub', room: 'learnhub', guides: 'learnhub', coach: 'learnhub', alerts: 'tools', notinapp: 'tools', mrewards: 'tools', focus: 'tools', incremental: 'tools', recruits: 'tools', flags: 'tools', coins: 'tools', scout: 'tools', pipeline: 'tools', creator: 'team' };
 const parentOf = n => (isStaff() && n === 'goals') ? 'tools' : PARENT[n];
 function navItems() { const n = isSupporter() ? FAN_NAV() : NAV.slice(); if (S.referOn && !isSupporter()) n[0] = ['', [...NAV[0][1], ['refer', 'Bring a friend', 'users']]]; if (isStaff()) n.push(['Manage', [...(isAdmin() ? [['month', 'Game plan', 'target']] : []), ...(isAdmin() || S.planOn ? [['plan', 'Daily plan', 'tasks'], ['leads', 'Leads', 'link']] : []), ['hq', 'Manager HQ', 'rocket'], ['team', isAdmin() ? 'All creators' : 'My creators', 'users'], ['tools', 'Manager tools', 'bolt'], ['admin', isAdmin() ? 'Admin' : 'Review and support', 'shield']]]); return n; }
 /* the name a creator gives their supporter team, shown instead of "fan club" */
@@ -333,10 +356,20 @@ function buildNav() {
   $('menuBtn').onclick = () => openSide(true);
   $('sideClose').onclick = () => openSide(false);
   $('scrim').onclick = () => openSide(false);
-  $('backBtn').onclick = () => history.length > 1 ? history.back() : go(isSupporter() ? 'fan' : 'home');
+  $('backBtn').onclick = goBack;
   window.onhashchange = () => { const r = location.hash.slice(1) || 'home'; if (r !== S.route) go(r, true); };
 }
 function openSide(on) { $('side').classList.toggle('open', on); $('scrim').classList.toggle('on', on); }
+/* Back steps back inside the app. When the app was opened straight onto a page (from a phone notification or a link) there is nothing to step back to, so go up a level, then Home */
+const depth = () => { try { return (history.state && history.state.vz) || 0; } catch (e) { return 0; } };
+const UP = { chat: 'messages', creator: 'team', ko: 'tournaments', tlive: 'tournaments' };
+function goBack() {
+  const home = isSupporter() ? 'fan' : 'home', was = S.route, name = was.split('/')[0];
+  if (depth() > 0) { history.back(); setTimeout(() => { if (S.route === was && document.visibilityState === 'visible') go(home, true); }, 700); return; }
+  const up = UP[name] || parentOf(name);
+  go(up && up !== was && Vz.pages[up] ? up : home, true);
+}
+let navId = 0, navDone = 0, navEl = null;
 const FAN_OK = ['fan', 'fanchat', 'chat', 'account', 'you'];
 function go(route, fromHash) {
   let [name, ...rest] = route.split('/'); let arg = rest.join('/');
@@ -345,8 +378,10 @@ function go(route, fromHash) {
   if (!Vz.pages[name]) { name = isSupporter() ? 'fan' : 'home'; route = name; }
   if (name === 'admin' && !isStaff()) { name = 'home'; route = 'home'; }
   if (S.leave) { try { S.leave(); } catch (e) {} S.leave = null; }
+  const same = S.route === route, d = depth();
+  if (!same && sheetClose) sheetClose();
   S.onMessage = null; S.route = route;
-  if (!fromHash) { try { history.pushState(null, '', '#' + route); } catch (e) {} } else { try { history.replaceState(null, '', '#' + route); } catch (e) {} }
+  try { if (!fromHash && !(same && location.hash.slice(1) === route)) history.pushState({ vz: d + 1 }, '', '#' + route); else history.replaceState({ vz: d }, '', '#' + route); } catch (e) {}
   openSide(false);
   const tabKey = name === 'chat' ? (arg.startsWith('fans:') && isSupporter() ? 'fanchat' : 'messages') : ['account', 'more'].includes(name) ? 'you' : (parentOf(name) === 'compete' ? 'compete' : name);
   document.querySelectorAll('.tabs [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tabKey));
@@ -360,7 +395,12 @@ function go(route, fromHash) {
   $('meBtn').classList.toggle('hide', !root);
   window.scrollTo(0, 0);
   $('view').innerHTML = skel();
-  Promise.resolve(Vz.pages[name](arg)).catch(e => { console.error(e); $('view').innerHTML = `<div class="card">${empty('help', 'Something went wrong', e.message || String(e))}</div>`; });
+  const id = ++navId;
+  Promise.resolve(Vz.pages[name](arg)).then(() => {
+    if (id === navId) { navDone = id; navEl = $('view').firstElementChild; return; }
+    /* a page you already left finished loading late: if it drew over the page you're on, draw yours again */
+    if (navDone === navId && $('view').firstElementChild !== navEl) go(S.route, true);
+  }).catch(e => { console.error(e); if (id !== navId) return; $('view').innerHTML = `<div class="card">${empty('help', 'Something went wrong', e.message || String(e))}</div>`; });
 }
 function setTitle(t) { $('ptitle').textContent = t; }
 function setPreview(h) { S.preview = h || null; statsCache = null; toast(h ? 'Showing stats for @' + h : 'Back to your own stats'); go(S.route, true); }
