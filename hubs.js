@@ -19,7 +19,7 @@
       ['rewards', 'Rewards', 'gift', 'Turn your points into coin gifts'],
       ['achievements', 'Achievements', 'medal', "Badges you've earned"],
       ['tiers', 'Tiers', 'star', 'Your tier and what it unlocks'],
-      ['refer', 'Refer & Earn', 'link', 'Bring in creators, earn points']] },
+      ['refer', 'Bring a friend', 'link', 'Get paid when your friends join']] },
     fans: { sub: 'The people who support you', items: [
       ['supporters', 'Supporters', 'heart', 'Your fan club'],
       ['gifters', 'Top Gifters', 'crown', 'Who sends you the most']] },

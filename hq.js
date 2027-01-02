@@ -52,11 +52,12 @@ function showPopup(p) {
           : `<button class="btn primary block" data-a="read">Got it</button>`}
       </div>
     </div></div>`;
+  if (p.cta_route === 'refer' && ui.referPop) { const h = ui.referPop(p); if (h) ov.innerHTML = h; }
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   if (isT || /🎉|🎊/.test(p.title || '')) setTimeout(() => conf(isT ? 40 : 90), 250);
-  if (!isT && p.by) people().then(ppl => { const b = ppl && ppl[p.by], c = ov.querySelector('.popcap'); if (b && c) c.innerHTML = 'Announcement · ' + esc(b.display_name || '@' + b.tiktok_handle) + (Vz.ui.coOwners && Vz.ui.coOwners[b.id] ? ' <span class="coown">Co-owner</span>' : ''); }).catch(() => {});
+  if (!isT && p.by && p.cta_route !== 'refer') people().then(ppl => { const b = ppl && ppl[p.by], c = ov.querySelector('.popcap'); if (b && c) c.innerHTML = 'Announcement · ' + esc(b.display_name || '@' + b.tiktok_handle) + (Vz.ui.coOwners && Vz.ui.coOwners[b.id] ? ' <span class="coown">Co-owner</span>' : ''); }).catch(() => {});
   const done = async (action) => {
-    sb.rpc('popup_mark', { p_kind: p.kind, p_ref: p.id, p_action: action }).then(() => {}, () => {});
+    if (!p.preview) sb.rpc('popup_mark', { p_kind: p.kind, p_ref: p.id, p_action: action }).then(() => {}, () => {});
     ov.classList.add('out'); setTimeout(() => { ov.remove(); document.body.style.overflow = ''; popOpen = false; setTimeout(nextPopup, 350); }, 220);
   };
   ov.querySelector('.popx').onclick = () => done('dismiss');
@@ -72,6 +73,7 @@ function showPopup(p) {
     else done('read');
   });
 }
+ui.popPreview = p => showPopup(Object.assign({}, p, { preview: true }));
 let popCh = null;
 function popListen() {
   if (popCh || !S.me) return;
